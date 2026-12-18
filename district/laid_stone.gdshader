@@ -57,6 +57,9 @@ void fragment() {
 	stone*=1.-wet*(.27+.11*mineral);
 	float mortar_v=(.70+.11*chips)*(1.-wet*.20);
 	ALBEDO=mix(pigment.rgb*mortar_v,stone,coverage);
+	// Sheltered stone sees less of the sky. Keep direct lantern light in
+	// the joints, and let the outer edge pick up the actual rain film.
+	AO=mix(.71,1.,coverage) * mix(.63,1.,sky);
 	ROUGHNESS=mix(.96,mix(.89+.06*mineral,.34+.20*mineral,wet),coverage);
 	SPECULAR=mix(.20,.38,wet)*(.8+.2*coverage);
 	// Only close stones receive a normal perturbation: preserve grazing

@@ -1,10 +1,11 @@
 shader_type spatial;
-render_mode unshaded, depth_draw_never, cull_disabled, shadows_disabled, blend_mix;
+render_mode depth_draw_never, cull_disabled, blend_mix;
+
+#include "res://weather/street_water.gdshaderinc"
 
 uniform float intensity : hint_range(0.0, 1.0) = 0.71;
 uniform float road_y = 0.013;
 uniform float road_end = 46.7;
-uniform vec3 glint : source_color = vec3(0.49, 0.67, 0.81);
 
 varying float age;
 varying float visibility;
@@ -22,27 +23,35 @@ void vertex() {
 	float active_time = 0.33 + random.w * 0.31;
 	age = fract(ticker) / active_time;
 	variation = random.w;
-	float x = (random.x - 0.5) * 7.36 + offsets.x * 0.54;
+	float x = (random.x - 0.5) * 9.68 + offsets.x * 0.54;
 	float z = mix(-69.0, road_end - 1.0, random.y) + offsets.y * 2.0;
 	vec3 center = vec3(x, road_y, z);
-	float size = mix(0.11, 0.37, random.w);
+	float size = mix(0.055, 0.185, random.w);
 	vec3 offset = vec3(VERTEX.x, 0.0, VERTEX.y) * size * 2.0;
 	VERTEX = (inverse(MODEL_MATRIX) * vec4(center + offset, 1.0)).xyz;
 	float range = distance(CAMERA_POSITION_WORLD, center);
-	float soak = 0.55 + 0.45 * sin(z * 0.47 + x) * sin(x * 1.28 + 2.7);
-	visibility = (1.0 - smoothstep(10.0, 22.0, range)) * smoothstep(0.18, 0.80, soak) * intensity;
+	vec2 p = center.xz;
+	float tooth = noise2(p*2.17);
+	float patch = 1.-smoothstep(-.012,.012,repair_boundary(p,tooth,noise2(p*11.9)));
+	float pool = street_pool(p,noise2(p*vec2(.45,.31)),tooth,patch,intensity);
+	visibility = (1.0 - smoothstep(8.0, 16.0, range)) * pool * intensity;
 }
 
 void fragment() {
 	vec2 p = UV * 2.0 - 1.0;
 	float r = length(p);
 	float radius = 0.13 + age * (0.69 + variation * 0.12);
-	float band = 0.06 * (1.0 - age * 0.5);
+	float band = max(.65*fwidth(r),0.067 * (1.0 - age * 0.5));
 	float ring = 1.0 - smoothstep(band * 0.28, band, abs(r - radius));
 	float echo = 1.0 - smoothstep(0.015, 0.042, abs(r - max(radius - 0.21, 0.0)));
-	float bright_arc = 0.21 + 0.79 * smoothstep(-0.35, 0.75, normalize(p + vec2(0.00001)).y);
 	float envelope = smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.3, 1.0, age));
 	float impact = (1.0 - smoothstep(0.06, 0.24, r)) * (1.0 - smoothstep(0.0, 0.21, age));
-	ALBEDO = glint;
-	ALPHA = (ring + echo * 0.32) * bright_arc * envelope * visibility * 0.32 + impact * visibility * 0.17;
+	// Small moving facets break up the reflection of the local fixture.
+	// The surface normal is explicitly up on both sides of the rotated quad.
+	vec2 slope = p/max(.01,r) * (.11*sin((r-radius)*29.)+.055);
+	NORMAL = normalize(mat3(VIEW_MATRIX)*vec3(slope.x,1.,-slope.y));
+	ALBEDO = vec3(.06,.075,.09);
+	SPECULAR = .46;
+	ROUGHNESS = .26;
+	ALPHA = visibility*((ring+echo*.24)*envelope*.55 + impact*.45);
 }

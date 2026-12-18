@@ -8,17 +8,9 @@ uniform vec4 white_paint : source_color = vec4(.55,.55,.47,1.);
 uniform vec4 amber_paint : source_color = vec4(.57,.40,.15,1.);
 varying vec3 world;
 
-float hash21(vec2 p) {
-	vec3 q = fract(vec3(p.xyx) * .1031);
-	q += dot(q,q.yzx+33.33);
-	return fract((q.x+q.y)*q.z);
-}
-float noise2(vec2 p) {
-	vec2 i = floor(p), f = fract(p);
-	f = f*f*(3.0-2.0*f);
-	return mix(mix(hash21(i),hash21(i+vec2(1,0)),f.x),
-		mix(hash21(i+vec2(0,1)),hash21(i+1.),f.x),f.y);
-}
+global uniform float harbor_rain_amount;
+#include "res://weather/street_water.gdshaderinc"
+
 // Signed distance to a flush thermoplastic marking, in metres.
 float mark(vec2 p,vec2 half_extent,vec2 aa,float chip) {
 	vec2 d=abs(p)-half_extent+chip;
@@ -40,14 +32,7 @@ void fragment() {
 	float grit = hash21(floor(p*89.4))-.5;
 	// Old narrow utility cut. Irregular bite in the perimeter is softer/slower
 	// than the aggregate, so it reads as a repair rather than a texture grid.
-	float bay = floor((p.y+7.5)/16.5);
-	float longitudinal = mod(p.y+7.5,16.5)-8.25;
-	float key = hash21(vec2(bay,17.7));
-	float flank = mix(-1.,1.,step(.63,hash21(vec2(bay,3.4))));
-	float cx = flank * mix(1.7,3.1,key);
-	vec2 d = abs(vec2(p.x-cx,longitudinal))
-		-vec2(.39+.31*key,2.45+key*2.5);
-	float boundary = max(d.x,d.y) + (tooth-.5)*.065 + (feed-.5)*.028;
+	float boundary = repair_boundary(p,tooth,feed);
 	float feather = max(.012,footprint*.6);
 	float patch = 1.-smoothstep(-feather,feather,boundary);
 	float tack = (1.-smoothstep(.018,.047+feather,abs(boundary+.018)))*small_lod;
@@ -55,8 +40,7 @@ void fragment() {
 	float snake = p.x-1.35 - (lay-.5)*.54 - (tooth-.5)*.082;
 	float crack = (1.-smoothstep(.007,.019+feather,abs(snake))) *
 		smoothstep(.38,.69,lay)*(1.-patch)*small_lod;
-	float wheels = 1.-smoothstep(.11,.49,abs(abs(p.x)-2.05-.12*(tooth-.5)));
-	float pool = smoothstep(.445,.69,lay*.72+tooth*.28+wheels*.095-patch*.1);
+	float pool = street_pool(p,lay,tooth,patch,harbor_rain_amount);
 	float chalk = smoothstep(.44,.80,lay) * (1.-pool) * (1.-patch);
 	vec3 mix_color = mix(worn_mix.rgb,repair_mix.rgb,patch);
 	mix_color *= .88+.18*lay+.08*(tooth-.5);
@@ -64,8 +48,12 @@ void fragment() {
 	mix_color *= mix(vec3(1.),vec3(1.08,1.005,.89),chalk);
 	ALBEDO = mix_color * (1.-pool*.38) * (1.-.21*tack-.38*crack);
 	float dry_roughness = mix(.84,.70,patch)+small_lod*(feed-.5)*.11;
-	ROUGHNESS = clamp(mix(dry_roughness,.245+tooth*.075,pool)-tack*.065,.17,.94);
-	SPECULAR = mix(.32,.43,pool);
+	float damp = harbor_rain_amount * (.44+.32*lay);
+	float aggregate = mix(dry_roughness,.43+.12*tooth,damp);
+	float film = .17+.075*tooth+.09*smoothstep(.045,.32,footprint);
+	ROUGHNESS = clamp(mix(aggregate,film,pool)-tack*.045,.14,.94);
+	SPECULAR = mix(.28,.46,pool);
+	AO = (1.-.28*crack-.15*tack) * (1.-.38*smoothstep(5.32,5.56,abs(p.x)));
 	// Same world limits and spacing as the signed street layout. Unlike
 	// floating paint boxes, tyres, gaps and reflected light share this surface.
 	vec2 aa=max(du*.55,vec2(.0025));
@@ -89,10 +77,13 @@ void fragment() {
 	SPECULAR=mix(SPECULAR,.36,paint);
 	// High frequencies merge at distance. Only pooled water receives a very
 	// small wind slope; dry aggregate never animates.
-	float wet_wave = sin(p.x*27.+p.y*7.-TIME*2.7) * sin(p.y*18.+TIME*1.35);
-	float row = (feed-.5)*.14*small_lod;
-	NORMAL_MAP = vec3(.5+(row + grit*.074*sand_lod)*(1.-pool*.8)
-		+.011*wet_wave*pool*small_lod,
-		.5+((tooth-.5)*.075+grit*.085*sand_lod)*(1.-pool*.8),1.);
+	vec2 row = vec2((feed-.5)*.14,(tooth-.5)*.075) * small_lod;
+	// Wind runs down the channel. Unequal wavelengths break the regular
+	// bands a periodic normal would draw in a long grazing highlight.
+	vec2 wave = vec2(noise2(p*vec2(16.6,24.1)+vec2(.61,-1.35)*TIME),
+		noise2(p.yx*vec2(27.3,9.4)+vec2(1.11,.49)*TIME))-.5;
+	vec2 ripple = wave*vec2(.047,.078) + vec2(grit*.023*sand_lod,(feed-.5)*.049);
+	vec2 grain = row + grit*vec2(.074,.085)*sand_lod;
+	NORMAL_MAP = vec3(.5+mix(grain,ripple*small_lod,pool),1.);
 	NORMAL_MAP_DEPTH = .52;
 }

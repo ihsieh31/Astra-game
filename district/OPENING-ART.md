@@ -12,7 +12,12 @@ checks are independent of input/quest correctness.
   separates the service area from standing space. Shelves, the cooktop and
   plates now have actual depth. Grain follows the counter boards, not the camera.
 * The three diner lanterns share a profile mesh; the paper lights from within
-  with filtered cloth and seam detail. The shades do not add per-lantern lights.
+  with filtered cloth and seam detail. Each downlight starts just below a
+  ferrule and casts onto the blind, paving and passing actors. The café
+  opals use their mesh coordinates to position shadowed lamps. Street
+  surfaces are drawn in 12 m sections to keep per-mesh light lists local
+  in Compatibility. Their continuous collision boxes are unchanged.
+  See the [title-to-ferry lighting check](../weather/README.md#opening-lighting-check).
 * Paint from the original marks is evaluated flush with the asphalt so wear,
   wheel paths and standing water alter one surface and cannot create floating
   white edges. Centre dashes and crosswalk positions remain in their old places.

@@ -156,7 +156,7 @@ func _label(value: String, p: Vector3, width: float, tint: Color, yaw: float=0.,
 	label.rotation.y = yaw
 	add_child(label)
 
-func _local_light(p: Vector3, tint: Color, power: float, reach: float, shadow: bool=false) -> void:
+func _local_light(p: Vector3, tint: Color, power: float, reach: float, shadow: bool=false) -> OmniLight3D:
 	var light := OmniLight3D.new()
 	light.position = p
 	light.light_color = tint
@@ -165,6 +165,30 @@ func _local_light(p: Vector3, tint: Color, power: float, reach: float, shadow: b
 	light.omni_attenuation = 1.24
 	light.shadow_enabled = shadow
 	add_child(light)
+	return light
+
+# Each cone starts just outside its diffuser. Only the nearby fixtures
+# need dynamic caster detail. Fade the shadow before fading the light.
+func _downlight(label: String, p: Vector3, aim: Vector3, tint: Color, power: float, reach: float, angle: float) -> void:
+	var light := SpotLight3D.new()
+	light.name = label
+	light.position = p
+	light.basis = Basis.looking_at(aim,Vector3.FORWARD)
+	light.light_color = tint
+	light.light_energy = power
+	light.light_specular = .70
+	light.spot_angle = angle
+	light.spot_angle_attenuation = .58
+	light.spot_range = reach
+	light.spot_attenuation = 1.45
+	light.shadow_enabled = true
+	light.shadow_bias = .035
+	light.shadow_normal_bias = .8
+	light.distance_fade_enabled = true
+	light.distance_fade_shadow = 18.
+	light.distance_fade_begin = 34.
+	light.distance_fade_length = 8.
+	add_child(light,true)
 
 
 func _laid_stone(tint:Color, curb:bool) -> ShaderMaterial:
@@ -176,6 +200,21 @@ func _laid_stone(tint:Color, curb:bool) -> ShaderMaterial:
 	surface.set_shader_parameter("roof_heights",WALK_ROOFS)
 	return surface
 
+# Preserve the continuous collision shape. A single 96 m visual mesh
+# exhausted Compatibility's eight local lights per type at the far pier.
+func _street_strip(center: Vector3, size: Vector3, material: Material) -> void:
+	_collide_box(center,size)
+	const SECTIONS := 8
+	var length := size.z / SECTIONS
+	for i in SECTIONS:
+		var section := MeshInstance3D.new()
+		section.mesh = _unit_box
+		section.material_override = material
+		section.scale = Vector3(size.x,size.y,length)
+		section.position = center + Vector3.BACK * (length * (i+.5) - size.z*.5)
+		add_child(section)
+		geometry_primitives += 1
+
 func _ground() -> void:
 	var asphalt := ShaderMaterial.new()
 	asphalt.shader = ASPHALT
@@ -184,11 +223,11 @@ func _ground() -> void:
 	var trim := _laid_stone(Color("788184"),true)
 	var drain := _material("drain casting",Color("252c32"),.43,.71)
 	var well := _material("storm drain void",Color("080f13"),.92)
-	_box(Vector3(0,-.24,-21),Vector3(11.3,.48,96),asphalt,true)
+	_street_strip(Vector3(0,-.24,-21),Vector3(11.3,.48,96),asphalt)
 	# Gentle street-level edges to step onto curb. Broad floor behind both sets.
 	for side: float in [-1.,1.]:
-		_box(Vector3(side*6.85,-.107,-21),Vector3(2.4,.38,96),paving,true)
-		_box(Vector3(side*5.64,.031,-21),Vector3(.22,.103,96),trim,true)
+		_street_strip(Vector3(side*6.85,-.107,-21),Vector3(2.4,.38,96),paving)
+		_street_strip(Vector3(side*5.64,.031,-21),Vector3(.22,.103,96),trim)
 		_box(Vector3(side*17.,-.21,-21),Vector3(18.,.54,96),stone,true)
 		for i: int in range(8):
 			var z := 18. - float(i)*11.8
@@ -294,6 +333,9 @@ func _shop(side: float,z: float,index: int) -> void:
 				for unused: int in range(8):
 					_rng.randf()
 				continue
+			if index == 0 and k == 1:
+				# Let the lanterns cast the shelf silhouettes onto the blind.
+				surface = _material("diner ochre blind",Color("b27749"),.84)
 			_box(Vector3(face-side*.047,1.56,p_mid),Vector3(.073,2.67,clear_width*.25-.105),surface)
 			if (k+index)%4!=0:
 				# Interior silhouettes printed as shallow extrusions, edge stays weatherproof.
@@ -368,8 +410,8 @@ func _shop(side: float,z: float,index: int) -> void:
 			for wrap: int in range(3):
 				var collar := tank+Vector3(0,.15+float(wrap)*.4,0)
 				_pipe(collar,collar+Vector3(0,.041,0),.708,brass,1.,20)
-	if index in [0,2,4,6,7,9,11]:
-		_local_light(Vector3(face-side*1.78,2.53,z),accent.lightened(.19),1.28,6.9,index in [0,9])
+	if index in [2,4,9,11]:
+		_local_light(Vector3(face-side*1.78,2.53,z),accent.lightened(.19),1.28,6.9,index == 9)
 
 func _window(face: float,side: float,y: float,z: float,width: float,frame: Material,glass: Material) -> void:
 	_box(Vector3(face-side*.086,y,z),Vector3(.19,1.23,width),frame)
@@ -415,7 +457,11 @@ func _lamp(side: float,z: float) -> void:
 	_pipe(base+Vector3(0,5.39,0),base+Vector3(-side*1.12,5.79,0),.055,iron)
 	_box(base+Vector3(-side*1.12,5.71,0),Vector3(.27,.13,.47),iron)
 	_box(base+Vector3(-side*1.12,5.625,0),Vector3(.205,.036,.36),_rain_shaft)
-	if (side < 0. and z > -33.) or (side > 0. and z < -16.):
+	if z > 0.:
+		var fixture := base+Vector3(-side*1.12,5.59,0)
+		var tint := Color("ffd09c") if side < 0. else Color("ffe3bb")
+		_downlight("StreetLamp",fixture,Vector3(-side*.29,-1.,.18),tint,1.85,19.,68.)
+	elif (side < 0. and z > -33.) or (side > 0. and z < -16.):
 		_local_light(base+Vector3(-side*1.12,5.49,0),Color("ffd09c"),2.5,12.8,false)
 
 func _crates(p: Vector3,count: int) -> void:
@@ -473,7 +519,7 @@ func _ferry_terminal() -> void:
 	var deck := _material("pier concrete",Color("5d6d72"),.73)
 	var cast := _material("black wharf steel",Color("243a46"),.48,.36)
 	var jade := _material("terminal enamel",Color("426c69"),.32,.23)
-	var warm := _material("terminal glass lit",Color("a28a63"),.36,.18,Color("ffd0a3"),.62)
+	var warm := _material("terminal glass lit",Color("a28a63"),.36,.18,Color("ffd0a3"),.38)
 	var cold := _material("terminal navigation sign",Color("295b72"),.47,.12,Color("36a6bc"),.54)
 	var rib := _material("terminal brushed bronze",Color("9a7556"),.46,.39)
 	var aged_wood := _material("fogged teak deck",Color("6c6152"),.77)
@@ -494,9 +540,11 @@ func _ferry_terminal() -> void:
 		var wait := Vector3(side*7.85,.52,-75.7)
 		_box(wait,Vector3(1.11,.18,3.13),aged_wood,true)
 		_box(wait+Vector3(side*.58,.38,0),Vector3(.123,.65,3.13),aged_wood)
-		_local_light(Vector3(side*4.94,3.65,-73.45),Color("ffd1a5"),2.8,9.3,true)
 	_box(Vector3(0,4.86,-74.2),Vector3(11.3,1.63,.41),jade,true)
 	_box(Vector3(0,4.9,-73.978),Vector3(8.36,.97,.055),cold)
+	# Throw the sign's cool light down the approach. The lintel separates
+	# it from the first pair of warm overhead fittings inside the hall.
+	_downlight("FerryMarquee",Vector3(0,4.5,-73.91),Vector3(0,-.8,1.),Color("69c4df"),1.55,16.,51.)
 	_label("霧港渡船所",Vector3(0,5.055,-73.942),3.6,Color("effffe"))
 	_label("WUGANG FERRY  /  PIER 02",Vector3(0,4.592,-73.94),4.0,Color("e1f8ff"),0.,36)
 	_gable(Vector3(0,5.72,-77.5),Vector2(14.9,8.17),1.95,jade,cast)
@@ -504,6 +552,10 @@ func _ferry_terminal() -> void:
 		for side: float in [-1.,1.]:
 			_box(Vector3(side*3.12,5.73,z),Vector3(1.57,.126,.22),cast)
 			_box(Vector3(side*3.12,5.655,z),Vector3(1.49,.034,.16),_rain_shaft)
+			if z == -75.2:
+				# Aim the two built lamps toward the boarding edge and side bays.
+				# Keep the central blue marquee distinct from the warm guide pools.
+				_downlight("FerryEntrance",Vector3(side*3.12,5.59,z),Vector3(side*.33,-1.,.60),Color("ffcea6"),3.15,12.0,64.)
 	# Separate dock rails at the actual seawall. Keep passage clear until the view.
 	for row: int in range(13):
 		var x := float(row-6)*1.41
@@ -595,7 +647,7 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 	else:
 		_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z+width*.5-right_len*.5),Vector3(RECESS,CLEAR,right_len),shell,true)
 	var terracotta := _material("backlit entrance terracotta",Color("a96544"),.79)
-	var warm_panel := _material("backroom cream enamel",Color("b68150"),.64,.03,Color("be7244"),.43)
+	var warm_panel := _material("backroom cream enamel",Color("b68150"),.64,.03)
 	var dining := _material("recessed wet floor",Color("4b4038"),.65)
 	_box(Vector3(face+side*.78,.092,entry_z),Vector3(1.87,.061,opening-.027),dining,true)
 	_box(Vector3(face+side*.79,2.70,entry_z),Vector3(1.76,.082,opening+.019),terracotta)
@@ -614,11 +666,16 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 		_box(Vector3(face+side*x,.127,entry_z),Vector3(.023,.013,opening-.038),terracotta)
 	for latch: float in [-1.,1.]:
 		_box(Vector3(face+side*.07,1.39,entry_z+opening*.49*latch),Vector3(.139,2.59,.077),frame)
-	_local_light(Vector3(face+side*.68,2.37,entry_z),Color("ffc385"),1.3,3.3,index==0)
 	if index == 0:
+		var entry := _local_light(Vector3(face+side*.45,2.37,entry_z),Color("ffcd98"),1.17,4.6,true)
+		entry.name = "DinerEntry"
+		entry.shadow_normal_bias = .75
+		entry.shadow_bias = .035
 		var kitchen := _material("blue-green painted kitchen",Color("5c8480"),.75)
 		_box(Vector3(inner_x-side*.43,.51,entry_z+opening*.24),Vector3(.54,.88,.61),kitchen,true)
 		_box(Vector3(inner_x-side*.42,.98,entry_z+opening*.24),Vector3(.59,.085,.66),frame)
+	else:
+		_local_light(Vector3(face+side*.68,2.37,entry_z),Color("ffc385"),1.3,3.3)
 
 # The counter opening belongs to the same physical sill as the facade:
 # nested jambs and shelves are genuinely recessed, not silhouettes stuck on
@@ -693,7 +750,7 @@ func _feature_front(face: float,side: float,z: float,index: int,span: float,awni
 	var handpainted := _material("shop's wooden placards",Color("563933"),.82)
 	var under := face-side*(span-.23)
 	if index==0:
-		# Three offset, warm paper pendant lanterns; wrought hook arms don't float.
+		# Each beam clears the lower ferrule and throws a separate pool.
 		var lantern := ShaderMaterial.new()
 		lantern.shader = preload("res://district/lantern.gdshader")
 		lantern.resource_name = "pleated oiled-paper shade"
@@ -707,6 +764,7 @@ func _feature_front(face: float,side: float,z: float,index: int,span: float,awni
 			_pipe(top-Vector3(0,.226,0),top-Vector3(0,.248,0),.106,handpainted,.95,24)
 			_pipe(top-Vector3(0,.566,0),top-Vector3(0,.59,0),.096,handpainted,1.02,24)
 			_pipe(top-Vector3(0,.59,0),top-Vector3(0,.615,0),.065,metal,1.14,18)
+			_downlight("DinerLantern",top-Vector3.UP*.635,Vector3(side*.18,-1.,.06),Color("ffad70"),.65,6.7,76.)
 		# A staggered timber screen continues to the edge, where staff post the menu.
 		_box(Vector3(face-side*1.17,1.61,z-3.78),Vector3(.18,1.05,.77),handpainted)
 		_box(Vector3(face-side*1.272,1.61,z-3.78),Vector3(.035,.92,.67),cream)

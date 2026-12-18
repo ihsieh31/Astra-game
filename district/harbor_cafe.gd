@@ -5,6 +5,7 @@ extends "res://landmark/fabrication.gd"
 const WOOD = preload("res://district/cafe_wood.gdshader")
 const HEAD := 2.82
 const DEEP := 3.46
+const PENDANTS := [Vector3(.96,2.02,1.73),Vector3(1.64,1.94,-3.04)]
 
 static func build(d:Node3D,face:float,z:float,width:float,depth:float,height:float,bay:float,shell:Material)->void:
 	var n:=Node3D.new();n.name="FishermansLamp";n.position=Vector3(face,0,z);d.add_child(n)
@@ -33,8 +34,19 @@ static func build(d:Node3D,face:float,z:float,width:float,depth:float,height:flo
 	d._label("HOUSE BLEND   /   06",n.position+Vector3(DEEP-.123,1.88,1.54),.83,Color("e0b581"),-PI*.5,34)
 	d._label("COFFEE",n.position+Vector3(-.278,.67,2.81),.67,Color("d7bbb0"),-PI*.5,48)
 	d._label("OPEN",n.position+Vector3(2.48,1.73,-bay*.5),.43,Color("f5dfac"),-PI*.5,40)
-	for at:Vector3 in [Vector3(1.12,2.07,1.28),Vector3(1.62,1.97,-3.04),Vector3(2.75,2.36,2.94)]:
-		d._local_light(n.position+at,Color("ffdda3"),1.56,3.36)
+	# Let light leave through the actual apertures. The small offset clears
+	# the turned opal so it doesn't shadow its own bulb.
+	for at:Vector3 in PENDANTS:
+		var bulb:OmniLight3D=d._local_light(n.position+at-Vector3.UP*.045,Color("ffd297"),.55,13.,true)
+		bulb.name="CafeCounter" if at.z>0. else "CafeTables"
+		bulb.omni_attenuation=1.65
+		bulb.light_specular=.68
+		bulb.shadow_bias=.028
+		bulb.shadow_normal_bias=.62
+		bulb.distance_fade_enabled=true
+		bulb.distance_fade_shadow=20.
+		bulb.distance_fade_begin=32.
+		bulb.distance_fade_length=8.
 
 func room(width:float,bay:float)->void:
 	var half_open:=bay*2.
@@ -227,7 +239,7 @@ func tables()->void:
 func lighting()->void:
 	# Black cord, knurled socket, a flared enamel shade with a real lip and
 	# a visible opal diffuser. Only the diffuser emits.
-	for at:Vector3 in [Vector3(.96,2.02,1.73),Vector3(1.64,1.94,-3.04)]:
+	for at:Vector3 in PENDANTS:
 		pipe(Vector3(at.x,2.735,at.z),at+Vector3.UP*.34,.012,"ink",9)
 		turn(at,[Vector2(.031,.0),Vector2(.083,.019),Vector2(.119,.054),Vector2(.133,.098),Vector2(.121,.133),Vector2(.032,.151)],"lamp")
 		turn(at,[Vector2(.030,.076),Vector2(.194,.081),Vector2(.202,.088),Vector2(.199,.100),Vector2(.160,.107),Vector2(.116,.145),Vector2(.069,.200),Vector2(.041,.226),Vector2(.041,.257),Vector2(.029,.270)],"teal",40)
