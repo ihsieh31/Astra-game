@@ -137,15 +137,15 @@ static func _bias_point(row:Vector4,u:float,expo:float,crush:float,seedv:float,c
 			(.003+.007*side)*_pinch(h,.087+.051*a-.036*b,.014)
 			+.009*(.33+.67*side)*_pinch(h,.164-.057*a+.033*sin(2.*u+.6),.018)
 			+.008*maxf(0.,-a)*_pinch(h,.234+.031*b,.017))
-	elif cut==2: # cuff and elbows: two fans of broken transverse compression
-		var focus:=.18+.82*pow(absf(cos(u-.4)),1.8)
-		shift=focus*(.0075*_pinch(h,-.076+.038*cos(u+.26)+.012*b,.012)
-			+.008*_pinch(h,.016-.038*cos(u-.6),.015)
-			+.006*_pinch(h,.093+.028*cos(u+.55),.011))
+	elif cut==2: # continuous sleeve: elbow dart fans and angled cuff gathers
+		var outer:=.26+.74*smoothstep(-.55,.8,b)
+		shift=outer*.0070*_pinch(h,-.036+.034*a,.015)+.0063*(1.-.58*outer)*_pinch(h,.038-.033*a,.018)
+		shift+=.0064*(.46+.54*a*a)*_pinch(h,-.202+.033*sin(u+.54),.016)
+		shift+=.0053*(.40+.60*outer)*_pinch(h,.130-.027*sin(u-.32),.022)
 	p+=Vector3(a,0,b)*shift
 	return p
 
-static func bias_form(profile:Array[Vector4], expo:float, crush:float, segments:int, cut:int) -> ArrayMesh:
+static func bias_form(profile:Array[Vector4], expo:float, crush:float, segments:int, cut:int, skin_weights:Callable=Callable()) -> ArrayMesh:
 	var rings:Array[Vector4]=[]
 	var profile_rows:=PackedInt32Array()
 	for i in profile.size()-1:
@@ -173,8 +173,8 @@ static func bias_form(profile:Array[Vector4], expo:float, crush:float, segments:
 			var a:=i*(segments+1)+j
 			for v:int in [a,a+segments+2,a+segments+1,a,a+1,a+segments+2]:
 				surface.add_index(v)
-	# Cover the cut at the elbow. With an acute bend a short crescent of the
-	# join becomes visible and must show cloth rather than the scene behind it.
+	# Close only the two free ends (wrist and crown on the continuous sleeve).
+	# The elbow itself is shared indexed cloth; it has no cut or cap.
 	for end:int in [0,rings.size()-1]:
 		var base_idx:=(segments+1)*rings.size() + (0 if end==0 else segments+2)
 		var sign_y:=-1. if end==0 else 1.
@@ -194,6 +194,13 @@ static func bias_form(profile:Array[Vector4], expo:float, crush:float, segments:
 			surface.add_index(first+1 if end!=0 else first)
 	surface.generate_tangents()
 	var arrays:=surface.commit_to_arrays()
+	if skin_weights.is_valid():
+		var bones:=PackedInt32Array();var shares:=PackedFloat32Array()
+		var indices:=PackedInt32Array([0,1,2,3])
+		for v:Vector3 in arrays[Mesh.ARRAY_VERTEX]:
+			bones.append_array(indices)
+			shares.append_array(skin_weights.call(v.y))
+		arrays[Mesh.ARRAY_BONES]=bones;arrays[Mesh.ARRAY_WEIGHTS]=shares
 	# The near shape, tangents, UVs, rim angles and end caps remain unchanged.
 	# Mesh LOD is selected by Godot separately for each active view/projection.
 	# Join every original cut-profile station, skipping only intermediate rings.

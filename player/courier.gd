@@ -1,6 +1,7 @@
 extends Node3D
 ## Procedural courier rig. The same IK solver handles walking, sprinting and aerial poses.
 ## No external asset dependencies. All meshes/materials authored here.
+const RaglanSleeve := preload("res://player/raglan_sleeve.gd")
 const LEG_UP := 0.435
 const LEG_LO := 0.421
 const ARM_UP := 0.306
@@ -29,6 +30,7 @@ var boots: Array[Node3D] = []
 var uppers: Array[Node3D] = []
 var forearms: Array[Node3D] = []
 var hands: Array[Node3D] = []
+var sleeves: Array[RaglanSleeve] = []
 var phase := 0.16
 var movement_blend := 0.0
 var stride_speed := 0.0
@@ -141,11 +143,8 @@ func _r(h: float, w: float, d: float, z := 0.0) -> Vector4:
 	return Vector4(h,w,d,z)
 
 func _sewn(parent: Node3D, at: Vector3, rings: Array[Vector4], material: Material, exponent := 0.9, crush := 0.02, segments := 28) -> MeshInstance3D:
-	var cut := 0
-	if material==shell and at==Vector3.ZERO:
-		if parent==shoulder: cut=1
-		elif str(parent.name).begins_with("Sleeve") or str(parent.name).begins_with("Forearm"): cut=2
-	var mesh:=Tailoring.bias_form(rings,exponent,crush,segments,cut) if cut else Tailoring.form(rings,exponent,crush,segments)
+	var jacket:=material==shell and at==Vector3.ZERO and parent==shoulder
+	var mesh:=Tailoring.bias_form(rings,exponent,crush,segments,1) if jacket else Tailoring.form(rings,exponent,crush,segments)
 	return _instance(parent,mesh,material,at,Vector3.ONE)
 
 func _cord(parent: Node3D, points: PackedVector3Array, width: float, material: Material) -> MeshInstance3D:
@@ -304,16 +303,12 @@ func _build_limbs(side: float) -> void:
 	for i in range(3):
 		_cord(boot,[Vector3(-.026,.031-i*.01,-.056-i*.02),Vector3(.024,.031-i*.01,-.067-i*.02)],.0035,binding)
 	var upper := _node(self,Vector3.ZERO,"Sleeve"+name_side)
-	_sewn(upper,Vector3.ZERO,[_r(-.182,.061,.057),_r(-.143,.069,.064),_r(-.108,.064,.061),
-		_r(-.067,.074,.073),_r(-.028,.070,.070),_r(.042,.079,.078),
-		_r(.105,.080,.077),_r(.149,.072,.071),_r(.171,.061,.060),_r(.184,.030,.032)],shell,.90,.047)
-	_sewn(upper,Vector3.ZERO,[_r(.054,.084,.081),_r(.082,.09,.086),_r(.122,.09,.088),_r(.154,.08,.083),_r(.174,.068,.072),_r(.194,.026,.032)],yoke,.91,.022)
-	_sewn(upper,Vector3.ZERO,[_r(.045,.083,.081),_r(.052,.085,.082)],retro,.91,.017)
 	var forearm := _node(self,Vector3.ZERO,"Forearm"+name_side)
-	_sewn(forearm,Vector3.ZERO,[_r(-.150,.052,.045),_r(-.136,.060,.049),_r(-.11,.055,.045),
-		_r(-.08,.061,.055),_r(-.036,.057,.056),_r(.015,.065,.062),
-		_r(.065,.061,.061),_r(.095,.069,.067),_r(.131,.065,.063),_r(.151,.058,.054)],shell,.90,.05)
-	_sewn(forearm,Vector3.ZERO,[_r(-.161,.046,.043),_r(-.151,.055,.046),_r(-.133,.058,.048),_r(-.124,.052,.046)],tar,.80)
+	var sleeve:=RaglanSleeve.new()
+	sleeve.name="Raglan"+name_side
+	add_child(sleeve)
+	sleeve.setup(side,ARM_UP,ARM_LO,shell,yoke,retro,tar)
+	sleeves.append(sleeve)
 	var hand := _node(self,Vector3.ZERO,"Hand"+name_side)
 	_ell(hand,Vector3(0,-.04,.001),Vector3(.067,.102,.046),skin)
 	for i in range(4):
@@ -533,6 +528,7 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 		var elbow := _solve(socket,wrist,ARM_UP,ARM_LO,Vector3(side*0.39,0.1,1.0))
 		_segment(uppers[i],socket,elbow,ARM_UP)
 		_segment(forearms[i],elbow,wrist,ARM_LO)
+		sleeves[i].fit(uppers[i].transform,forearms[i].transform,torso.basis*shoulder.basis)
 		hands[i].transform = Transform3D(forearms[i].basis.orthonormalized(), wrist)
 	workwear.fit(torso, thighs, shins)
 

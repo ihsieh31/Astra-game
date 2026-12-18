@@ -14,7 +14,10 @@ func _run()->void:
 	var panels:Array[MeshInstance3D]=[]
 	for inst:MeshInstance3D in get_first_node_in_group("player").get("avatar").find_children("*","MeshInstance3D",true,false):
 		if inst.mesh.resource_name.begins_with("Bias-cut "): panels.append(inst)
-	check(panels.size()==5,"one coat body and four separate sleeve pieces")
+	var connected:=0
+	for panel in panels:
+		if panel.skin and panel.skin.get_bind_count()==4: connected+=1
+	check(panels.size()==3 and connected==2,"one coat body and two continuous skinned raglan sleeves")
 	var triangles:=[0,0,0]
 	var worst:=[0.,0.]
 	var structure:=true; var coverage:=true; var anchored:=true; var rings_valid:=true; var seam:=true

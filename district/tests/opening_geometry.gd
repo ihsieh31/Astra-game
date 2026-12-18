@@ -48,6 +48,22 @@ func _run() -> void:
 	_check(_hit_x(space,1.64,17.72)<-8.35, "deep counter recess with solid barrier behind jamb")
 	_check(_hit_x(space,.57,17.72)>-8.16, "counter sill is solid at facade")
 	_check(_hit_x(space,2.52,17.72)>-8.16, "structural lintel stays solid")
+	var steam := district.get_node_or_null("DinerVentSteam") as MultiMeshInstance3D
+	_check(steam != null and steam.multimesh.instance_count == 16 and steam.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "one small non-shadowing vent plume batch")
+	if steam:
+		var m := steam.material_override as ShaderMaterial
+		var vent: Vector3 = m.get_shader_parameter("vent_world")
+		var bounds := steam.multimesh.custom_aabb
+		_check(vent.y > 1.36 and vent.y < 1.39 and absf(vent.z-17.36)<.14 and vent.x < -8.5, "condensation origin on the cooking lid")
+		_check(bounds.has_point(steam.to_local(vent)) and bounds.has_point(steam.to_local(vent)+Vector3(0,.79,0)) and steam.is_in_group("rain_bake_exclude"), "bounds contain plume without adding false roof")
+	var runoff := district.get_node_or_null("DinerEaveRunoff") as MultiMeshInstance3D
+	_check(runoff != null and runoff.multimesh.instance_count == 22 and runoff.is_in_group("rain_bake_exclude"), "sparse eave falls and splashes in one non-roof batch")
+	if runoff:
+		var r := runoff.material_override as ShaderMaterial
+		var edge: Vector3 = r.get_shader_parameter("edge_world")
+		var ground: float = r.get_shader_parameter("ground_y")
+		var box := runoff.multimesh.custom_aabb
+		_check(absf(edge.x+5.451)<.015 and edge.y>2.3 and edge.y<2.37 and ground>0. and ground<.03 and box.has_point(Vector3(edge.x,ground,edge.z)), "rain starts at lip and reaches exposed paving")
 	print("OPENING_GEOMETRY checks=",checks," failures=",failures)
 	quit(1 if not failures.is_empty() else 0)
 

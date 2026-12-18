@@ -23,3 +23,39 @@ sidewalk close-ups on a native display, duplicating the harness into the
 unmodified checkout for A/B. Its second lighting condition is inspection only,
 not a new gameplay time-of-day. `district/tests/opening_geometry.gd` checks
 dimensions, reusable shade orientation and facade collision independently.
+
+## Weather on the opening corner
+
+The diner has two separate local effects. Condensation originates at the vent
+in the lid, thins as it rises and curls toward the opening. It stays present
+when the outdoor rain stops. Eleven distinct drainage points at the awning
+lip produce gravity-stretched drops and matching expanding paving impacts.
+The same rain intensity that drives the district's storm drives these local
+drops; both drops and impacts disappear in dry weather. Each effect uses a
+small instanced mesh; neither registers a new light, adds a collider or bakes
+as shelter. The broad rain and existing roof atlas still own shelter behavior.
+
+Use the actual viewport with `--fixed-fps 60 -- --wugang-smoke`, and
+`--script res://district/tests/diner_steam_frames.gd` or
+`--script res://district/tests/runoff_frames.gd` before the argument separator.
+Set `WUGANG_DINER_STEAM_FRAMES` or `WUGANG_RUNOFF_FRAMES` to a private absolute
+output directory. These fixtures capture the shipping environment and fixed
+phases of the actual shader; they report bounded pixel changes where the
+effects originate, not performance. The runoff fixture temporarily mutes only
+other weather draw layers for the controlled comparisons. Its context frame
+restores the rest of the storm.
+
+## Parked scooters
+
+Both parked scooters use one original generated model with distinct paint.
+The tires enclose hollow spokes, the front fork and rear transmission are
+separate modeled forms, and fender, seat, lenses, grips and stand retain their
+silhouettes when seen from the sidewalk. The single material reads per-vertex
+material classes; mesh LODs retain the major silhouette and wheels. Their
+original transforms and walkable collision footprints are unchanged.
+
+From the main checkout, `district/tests/scooter_geometry.gd` checks world
+pavement contact, collision bounds, winding, usable open spokes, and all three
+native mesh detail levels. With a native viewport and `-- --wugang-smoke`, use
+`district/tests/scooter_views.gd` for the same player-cam and staged close views
+in rainy and neutral inspection light.

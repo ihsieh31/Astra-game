@@ -23,10 +23,12 @@ run_gate() {
     yard) grep -Eq 'RETURN WALK PASS [|] [0-9]+ check points' "$tmp/$name.log" ;;
     district) grep -Eq 'DISTRICT TRAVERSAL PASS: .*3 east gate checks' "$tmp/$name.log" ;;
     opening_geometry) grep -Eq 'OPENING_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     gait) grep -Eq 'WUGANG_GAIT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     workwear) grep -Eq 'WORKWEAR checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    raglan) grep -Eq 'RAGLAN_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     panel_lod) grep -Eq 'WUGANG_PANEL_LOD checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     dispatch_*) grep -Eq 'DISPATCH_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     pier_*) grep -Eq 'PIER_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -61,11 +63,13 @@ run_gate transitions --fixed-fps 60 --script res://player/tests/transitions.gd -
 run_gate crossfall --fixed-fps 60 --script res://player/tests/crossfall.gd -- --wugang-smoke
 run_gate gait --fixed-fps 60 --script res://player/tests/gait_cycle.gd -- --wugang-smoke
 run_gate workwear --fixed-fps 60 --script res://player/tests/workwear.gd -- --wugang-smoke
+run_gate raglan --fixed-fps 60 --script res://player/tests/raglan.gd -- --wugang-smoke
 run_gate landmark --fixed-fps 60 --script res://landmark/tests/roundtrip.gd -- --wugang-smoke
 run_gate shelter --fixed-fps 60 --script res://weather/tests/shelter.gd -- --wugang-smoke
 run_gate soundscape --fixed-fps 60 --script res://soundscape/tests/spatial.gd
 run_gate district --fixed-fps 60 --script res://district/tests/traversal.gd
 run_gate opening_geometry --fixed-fps 60 --script res://district/tests/opening_geometry.gd
+run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke
 run_gate pier_route --fixed-fps 60 --script res://workpier/tests/roundtrip.gd -- --wugang-smoke

@@ -6,6 +6,8 @@ const FONT = preload("res://district/HarborSignsTC.otf")
 const ASPHALT = preload("res://district/asphalt.gdshader")
 const RETURN_CORNER = preload("res://district/return_corner.gd")
 const TILES = preload("res://district/tiles.gdshader")
+const SERVICE_STEAM = preload("res://district/service_steam.gd")
+const AWNING_RUNOFF = preload("res://district/awning_runoff.gd")
 
 const SHOP_NAMES := ["海棚食堂", "三更茶室", "港口修理", "晨潮冰室", "青浪雜貨", "南灣藥局", "漁燈咖啡", "順風五金", "泊舟文具", "霧港旅社", "白帆製冰", "四方麵館"]
 const SHOP_EN := ["SEABOARD DINER", "NIGHT TEA", "HARBOR REPAIR", "TIDE ICE", "GREEN WAVE", "SOUTH BAY RX", "FISHERMAN'S LAMP", "TAILWIND TOOLS", "PIER STATIONERY", "WUGANG INN", "WHITE SAIL ICE", "FOUR WINDS"]
@@ -23,6 +25,7 @@ var _batches: Dictionary[String, Dictionary] = {}
 var _rain_shaft: StandardMaterial3D
 var _lantern_shell: ArrayMesh
 var _service_plate: ArrayMesh
+var _scooter_mesh: ArrayMesh
 var geometry_primitives: int = 0
 
 func _ready() -> void:
@@ -269,6 +272,8 @@ func _shop(side: float,z: float,index: int) -> void:
 	var awning_z := z + (.54 if index in [1,6] else 0.)
 	_box(Vector3(face-side*span*.5,awning_y,awning_z),Vector3(span,.14,awning_width),blade,false,0.,0.,side*.16)
 	_box(Vector3(face-side*span,awning_y-span*.08-.105,awning_z),Vector3(.092,.245,awning_width),blade)
+	if index==0:
+		AWNING_RUNOFF.place(self,Vector3(face-side*(span+.049),awning_y-span*.08-.221,awning_z),awning_width)
 	for rib: int in range(7):
 		var at_z := awning_z+(float(rib)-3.)*awning_width*.151
 		_pipe(Vector3(face-side*.14,awning_y+span*.079,at_z),Vector3(face-side*span,awning_y-span*.08,at_z),.023,tar)
@@ -593,6 +598,10 @@ func _diner_window(face: float,side: float,bay: float,span: float,begin: float,e
 	_pipe(pot,pot+Vector3(0,.245,0),.177,stainless,1.12,32)
 	_pipe(pot+Vector3(0,.24,0),pot+Vector3(0,.270,0),.206,stainless,.80,32)
 	_pipe(pot+Vector3(0,.273,0),pot+Vector3(0,.306,0),.042,iron,.83,12)
+	var vent := pot+Vector3(-side*.108,.267,.028)
+	_pipe(vent-Vector3(0,.010,0),vent+Vector3(0,.026,0),.018,stainless,1.,12)
+	_pipe(vent+Vector3(0,.023,0),vent+Vector3(0,.032,0),.014,iron,1.,12)
+	SERVICE_STEAM.place(self,vent+Vector3(0,.032,0),-side)
 	for sg: float in [-1.,1.]:
 		var a := pot+Vector3(0,.207,sg*.175)
 		_pipe(a,a+Vector3(0.,-.027,sg*.075),.025,iron,1.,12)
@@ -719,41 +728,17 @@ func _lathe_plate() -> ArrayMesh:
 	return mesh.commit()
 
 func _scooter(p: Vector3,yaw: float,paint: Color) -> void:
+	const Model := preload("res://district/harbor_scooter.gd")
+	if _scooter_mesh == null:
+		_scooter_mesh = Model.new().make_mesh()
 	var turn := Basis(Vector3.UP,yaw)
-	var rubber := _material("scooter road rubber",Color("23292d"),.94)
-	var seat := _material("scooter saddle leather",Color("2c3132"),.72)
-	var steel := _material("scooter brushed steel",Color("777c83"),.39,.53)
-	var body := _material("scooter shell "+paint.to_html(),paint,.39,.37)
-	var head := _material("scooter cut glass",Color("dad0aa"),.26,.17,Color("ffce84"),.19)
-	var tail := _material("scooter tail reflector",Color("b35441"),.33,.24,Color("ff584a"),.15)
-	var fascia := _material("scooter black frame",Color("374342"),.51,.41)
-	for wheel: float in [-.67,.60]:
-		var axle := p+turn*Vector3(0,.267,wheel)
-		_pipe(axle-turn*Vector3(.077,0.,0.),axle+turn*Vector3(.078,0.,0.),.265,rubber,1.,28)
-		for hub: float in [-1.,1.]:
-			var u := axle+turn*Vector3(.079*hub,0,0)
-			_pipe(u,u+turn*Vector3(.014*hub,0,0),.167,steel,1.,22)
-			var h := u+turn*Vector3(.017*hub,0,0)
-			_pipe(h,h+turn*Vector3(.022*hub,0,0),.073,fascia,1.,14)
-	_box(p+turn*Vector3(0,.47,.04),Vector3(.50,.16,1.39),fascia,true,yaw)
-	_box(p+turn*Vector3(0,.56,.15),Vector3(.46,.055,.80),steel,false,yaw)
-	_box(p+turn*Vector3(0,.674,.45),Vector3(.49,.33,.76),body,false,yaw,.09)
-	_box(p+turn*Vector3(0,.788,.30),Vector3(.478,.172,.81),body,false,yaw,.09)
-	_box(p+turn*Vector3(0,.887,.37),Vector3(.46,.112,.76),seat,false,yaw,.10)
-	_box(p+turn*Vector3(0,.68,.846),Vector3(.37,.10,.04),tail,false,yaw)
-	_box(p+turn*Vector3(0,.46,.795),Vector3(.29,.19,.062),rubber,false,yaw)
-	_pipe(p+turn*Vector3(.015,.254,-.66),p+turn*Vector3(.015,1.065,-.43),.054,steel)
-	_box(p+turn*Vector3(0,.69,-.505),Vector3(.37,.53,.205),body,false,yaw,.25)
-	_box(p+turn*Vector3(0,.514,-.667),Vector3(.25,.12,.49),body,false,yaw,.18)
-	_box(p+turn*Vector3(0,.96,-.525),Vector3(.424,.136,.205),body,false,yaw,.15)
-	_box(p+turn*Vector3(0,.974,-.636),Vector3(.299,.091,.037),head,false,yaw,.15)
-	for bar: float in [-1.,1.]:
-		var center := p+turn*Vector3(bar*.20,.99,-.45)
-		var grip := p+turn*Vector3(bar*.34,1.02,-.35)
-		_pipe(center,grip,.033,seat)
-		_pipe(grip,grip+turn*Vector3(bar*.059,.233,-.057),.015,steel)
-		_box(grip+turn*Vector3(bar*.057,.231,-.066),Vector3(.14,.086,.04),steel,false,yaw)
-	_pipe(p+turn*Vector3(.17,.42,.21),p+turn*Vector3(.35,.017,.29),.023,steel)
+	var bike := MeshInstance3D.new()
+	bike.name = "HarborScooter%d" % int(p.x)
+	bike.mesh = _scooter_mesh
+	bike.material_override = Model.coating(paint)
+	bike.transform = Transform3D(turn,p)
+	add_child(bike)
+	_collide_box(p+turn*Vector3(0,.47,.04),Vector3(.50,.16,1.39),Vector3(0,yaw,0))
 
 func _noodle_cart(p: Vector3) -> void:
 	var rich := _material("diner pushcart stained wood",Color("744935"),.82)
