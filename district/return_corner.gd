@@ -57,8 +57,8 @@ static func build(d) -> void:
 	for x: float in [6.95,15.85]:
 		d._box(Vector3(x,2.2,43.03),Vector3(.14,2.85,.14),iron,true)
 		d._pipe(Vector3(x,2.78,43.03),Vector3(x,3.4,41.65),.055,iron)
-	d._box(Vector3(11.4,3.48,41.92),Vector3(10.21,.145,3.18),iron,false,0.,.071)
-	d._box(Vector3(11.44,3.34,40.34),Vector3(10.24,.21,.1),enamel)
+	d._camera_cover_box(Vector3(11.4,3.48,41.92),Vector3(10.21,.145,3.18),iron,.071)
+	d._camera_cover_box(Vector3(11.44,3.34,40.34),Vector3(10.24,.21,.1),enamel)
 	d._box(Vector3(11.32,3.35,41.42),Vector3(2.41,.058,.11),warm)
 	d._local_light(Vector3(11.4,3.0,41.4),Color("ffb976"),1.3,6.5)
 	d._label("南灣   /   BAY WALK",Vector3(11.45,3.30,40.26),3.13,Color("edd7ab"),PI,40)

@@ -25,6 +25,7 @@ const STATIC_BATCH_EXTENT := Vector2(21.0, 25.0)
 
 var _wall_cores_enabled := false
 var _solid := StaticBody3D.new()
+var _camera_cover := preload("res://player/camera_cover.gd").new()
 var _rng := RandomNumberGenerator.new()
 var _palette: Dictionary[String, StandardMaterial3D] = {}
 var _tile_cache: Dictionary[String, ShaderMaterial] = {}
@@ -47,6 +48,7 @@ func _ready() -> void:
 	_solid.collision_layer = 1
 	_solid.collision_mask = 0
 	add_child(_solid)
+	add_child(_camera_cover)
 	_rain_shaft = _material("lamp glass",Color("ffd3a0"),.33,0.,Color("ff9a55"),1.45)
 	_ground()
 	_blocks()
@@ -88,6 +90,12 @@ func _box(p: Vector3, size: Vector3, surface: Material, solid: bool=false, yaw: 
 		_collide_box(p,size,euler)
 		if _wall_cores_enabled:
 			STATIC_OCCLUSION.consider(self, Transform3D(Basis.from_euler(euler),p), size, surface)
+
+# Share art dimensions with non-physics camera data, not with the actor's
+# collision world or the optional wall-core occluders.
+func _camera_cover_box(p: Vector3, size: Vector3, surface: Material, pitch: float=0., roll: float=0.) -> void:
+	_box(p,size,surface,false,0.,pitch,roll)
+	_camera_cover.add_panel(p,size,Vector3(pitch,0.,roll))
 
 func _collide_box(p: Vector3,size: Vector3,euler: Vector3=Vector3.ZERO) -> void:
 	var collision := CollisionShape3D.new()
@@ -375,8 +383,8 @@ func _shop(side: float,z: float,index: int) -> void:
 	var awning_y: float = [2.77,2.53,2.97,2.56,2.85,2.75,2.64,2.85,2.71,2.78,2.89,2.6][index]
 	var awning_width := width*(.76 if index in [1,6,8] else .94)
 	var awning_z := z + (.54 if index in [1,6] else 0.)
-	_box(Vector3(face-side*span*.5,awning_y,awning_z),Vector3(span,.14,awning_width),blade,false,0.,0.,side*.16)
-	_box(Vector3(face-side*span,awning_y-span*.08-.105,awning_z),Vector3(.092,.245,awning_width),blade)
+	_camera_cover_box(Vector3(face-side*span*.5,awning_y,awning_z),Vector3(span,.14,awning_width),blade,0.,side*.16)
+	_camera_cover_box(Vector3(face-side*span,awning_y-span*.08-.105,awning_z),Vector3(.092,.245,awning_width),blade)
 	if index==0:
 		AWNING_RUNOFF.place(self,Vector3(face-side*(span+.049),awning_y-span*.08-.221,awning_z),awning_width)
 	for rib: int in range(7):

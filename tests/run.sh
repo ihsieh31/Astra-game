@@ -41,6 +41,7 @@ run_gate() {
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    eave_camera) grep -Eq 'EAVE_CAMERA_RESULT ticks=[0-9]+ crossings=0 hidden=0 failures=\[\]' "$tmp/$name.log" ;;
     gait) grep -Eq 'WUGANG_GAIT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     workwear) grep -Eq 'WORKWEAR checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     raglan) grep -Eq 'RAGLAN_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -84,6 +85,7 @@ run_gate street_cloth --fixed-fps 60 --script res://neighbors/tests/street_cloth
 run_gate sculpt --fixed-fps 60 --script res://player/tests/sculpt.gd -- --wugang-smoke
 run_gate eye_orbits --fixed-fps 60 --script res://player/tests/eye_orbits.gd -- --wugang-smoke
 run_gate courier_blink --fixed-fps 60 --script res://player/tests/courier_blink.gd -- --wugang-smoke
+XDG_DATA_HOME="$tmp/camera-fresh" run_gate eave_camera --fixed-fps 60 --script res://player/tests/eave_camera.gd
 run_gate transitions --fixed-fps 60 --script res://player/tests/transitions.gd -- --wugang-smoke
 run_gate crossfall --fixed-fps 60 --script res://player/tests/crossfall.gd -- --wugang-smoke
 run_gate gait --fixed-fps 60 --script res://player/tests/gait_cycle.gd -- --wugang-smoke

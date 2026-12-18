@@ -12,6 +12,7 @@ const PAD_LOOK_YAW := 2.65
 const PAD_LOOK_PITCH := 1.75
 const BOOM := 3.55
 const FOOT_MASK := 1
+const CoverArm := preload("res://player/cover_arm.gd")
 
 @onready var visual: Node3D = $Visual
 @onready var pivot: Node3D = $CameraPivot
@@ -37,6 +38,9 @@ var turning := 0.0
 var turn_rate := 0.0
 var collision_probe := SphereShape3D.new()
 var query := PhysicsShapeQueryParameters3D.new()
+var _optics := CoverArm.new()
+var _world_arm := BOOM
+var _intent := Vector3.ZERO
 
 func _ready() -> void:
 	avatar = Avatar.new()
@@ -47,6 +51,7 @@ func _ready() -> void:
 	query.exclude = [get_rid()]
 	query.margin = 0.012
 	query.collide_with_bodies = true
+	_optics.configure(self, collision_probe, query.margin, BOOM)
 	visual_yaw = rotation.y
 	orbit_yaw = rotation.y
 	_update_camera(0.0)
@@ -78,6 +83,7 @@ func is_carried() -> bool:
 	return _carried
 
 func clear_motion() -> void:
+	_intent = Vector3.ZERO
 	velocity = Vector3.ZERO
 	horizontal = Vector3.ZERO
 	coyote_left = 0.0
@@ -110,6 +116,7 @@ func _physics_process(delta: float) -> void:
 	buffer_left = BUFFER if Input.is_action_just_pressed("jump") else maxf(0.0, buffer_left - delta)
 	pace = move_toward(pace, RUN if Input.is_action_pressed("sprint") else WALK, 8.6 * delta)
 	var desired := wish * pace
+	_intent = desired
 	var accel := 11.5 if grounded else 4.1
 	if grounded and (input.length_squared() < 0.001 or horizontal.dot(desired) < -0.1):
 		accel = 16.0
@@ -172,6 +179,8 @@ func _update_camera(delta: float) -> void:
 	camera_height = lerpf(camera_height, 1.49 - (0.0 if fixed_fov else landing * 0.055), weight)
 	pivot.position.y = camera_height
 	var orient := Basis(Vector3.UP, orbit_yaw) * Basis(Vector3.RIGHT, orbit_pitch)
+	if not is_on_floor() and not _carried and jump_age > 0.0:
+		pivot.position.y = _optics.air_pivot(global_position, camera_height, orbit_pitch)
 	var offset := orient * Vector3(0.51, 0.0, BOOM)
 	# Sphere sweep protects the near plane at corners. Inward response is immediate;
 	# extending again is damped so close walls don't produce jolts.
@@ -181,7 +190,10 @@ func _update_camera(delta: float) -> void:
 	var safe := BOOM
 	if not clearance.is_empty():
 		safe = maxf(0.0, BOOM * clearance[0] - 0.04)
-	camera_length = minf(safe, lerpf(camera_length, safe, weight))
+	_world_arm = minf(safe, lerpf(_world_arm, safe, weight))
+	var optical := _optics.solve(pivot.global_position, orbit_yaw, orbit_pitch, offset,
+		horizontal, _intent, delta, _carried)
+	camera_length = minf(_world_arm,optical)
 	camera.global_position = pivot.global_position + offset * (camera_length / BOOM)
 	camera.global_basis = orient
 	var target_fov := 63.0 if fixed_fov else 63.0 + 5.0 * smoothstep(2.0, RUN, horizontal.length())
