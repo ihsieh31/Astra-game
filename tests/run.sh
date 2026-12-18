@@ -38,6 +38,8 @@ run_gate() {
     signal_entry) grep -Eq 'SIGNAL_ENTRY_RESULT events=\[0, 1, 2, 3\] reloaded_stage=4 completes=1 .* failures=\[\]' "$tmp/$name.log" ;;
     signal_retail) grep -Eq 'SIGNAL_ENTRY_RESULT events=\[0, 1, 2, 3\] reloaded_stage=4 completes=1 .* retail_return_escape=true failures=\[\]' "$tmp/$name.log" ;;
     punch_performance) grep -Eq 'COURIER_PUNCH_SMOKE records=\[0\] contact_ticks=[0-9]+ .* failures=\[\]' "$tmp/$name.log" ;;
+    storm_channel) grep -Eq 'STORM_CHANNEL cells=16 .*open_slots=352 ribs=352 forebays=64 .*colliders=125 failures=\[\]' "$tmp/$name.log" ;;
+    storm_footfall) grep -Eq 'STORM_FOOT route_ticks=[0-9]+ stable=[0-9]+ .* failures=\[\]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -118,6 +120,8 @@ mkdir -p "$tmp/signal-entry-data"
 XDG_DATA_HOME="$tmp/signal-entry-data" run_gate signal_entry --fixed-fps 60 --script res://story/tests/signal_views.gd -- --wugang-smoke
 mkdir -p "$tmp/signal-retail-data"
 XDG_DATA_HOME="$tmp/signal-retail-data" run_gate signal_retail --fixed-fps 60 --script res://story/tests/signal_views.gd -- --signal-lod-retail
+run_gate storm_channel --fixed-fps 60 --script res://district/tests/storm_channel_geometry.gd
+run_gate storm_footfall --fixed-fps 60 --script res://district/tests/storm_channel_footfall.gd -- --wugang-smoke
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke

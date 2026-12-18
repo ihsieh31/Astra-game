@@ -4,6 +4,7 @@ extends Node3D
 ## Building collisions and scene art share transforms, but small trim has no collision.
 const FONT = preload("res://district/HarborSignsTC.otf")
 const ASPHALT = preload("res://district/asphalt.gdshader")
+const STORM_CHANNEL = preload("res://district/storm_channel.gd")
 const LAID_STONE = preload("res://district/laid_stone.gdshader")
 const WALK_ROOFS = preload("res://weather/roof_height.png")
 const RETURN_CORNER = preload("res://district/return_corner.gd")
@@ -212,7 +213,7 @@ func _laid_stone(tint:Color, curb:bool) -> ShaderMaterial:
 
 # Preserve the continuous collision shape. A single 96 m visual mesh
 # exhausted Compatibility's eight local lights per type at the far pier.
-func _street_strip(center: Vector3, size: Vector3, material: Material) -> void:
+func _street_strip(center: Vector3, size: Vector3, material: Material, visible_width: float=0.) -> void:
 	_collide_box(center,size)
 	const SECTIONS := 8
 	var length := size.z / SECTIONS
@@ -220,7 +221,7 @@ func _street_strip(center: Vector3, size: Vector3, material: Material) -> void:
 		var section := MeshInstance3D.new()
 		section.mesh = _unit_box
 		section.material_override = material
-		section.scale = Vector3(size.x,size.y,length)
+		section.scale = Vector3(visible_width if visible_width>0. else size.x,size.y,length)
 		section.position = center + Vector3.BACK * (length * (i+.5) - size.z*.5)
 		add_child(section)
 		geometry_primitives += 1
@@ -231,19 +232,14 @@ func _ground() -> void:
 	var stone := _material("slate sidewalk",Color("4b5557"),.71)
 	var paving := _laid_stone(Color("585c55"),false)
 	var trim := _laid_stone(Color("788184"),true)
-	var drain := _material("drain casting",Color("252c32"),.43,.71)
-	var well := _material("storm drain void",Color("080f13"),.92)
-	_street_strip(Vector3(0,-.24,-21),Vector3(11.3,.48,96),asphalt)
+	# Preserve full-span collision; stop visual asphalt at the spoon joint.
+	_street_strip(Vector3(0,-.24,-21),Vector3(11.3,.48,96),asphalt,10.31)
 	# Gentle street-level edges to step onto curb. Broad floor behind both sets.
 	for side: float in [-1.,1.]:
 		_street_strip(Vector3(side*6.85,-.107,-21),Vector3(2.4,.38,96),paving)
 		_street_strip(Vector3(side*5.64,.031,-21),Vector3(.22,.103,96),trim)
 		_box(Vector3(side*17.,-.21,-21),Vector3(18.,.54,96),stone,true)
-		for i: int in range(8):
-			var z := 18. - float(i)*11.8
-			_box(Vector3(side*5.37,.011,z),Vector3(.41,.02,1.02),well)
-			for slat: int in range(7):
-				_box(Vector3(side*5.37,.022,z+(float(slat)-3.)*.126),Vector3(.38,.015,.046),drain)
+	STORM_CHANNEL.new().mount(self)
 	# Side parapets continue into the southern weigh yard, open behind spawn.
 	var wall := _material("seawall mottled concrete",Color("414950"),.93)
 	for side: float in [-1.,1.]:
