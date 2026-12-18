@@ -23,8 +23,13 @@ run_gate() {
     yard) grep -Eq 'RETURN WALK PASS [|] [0-9]+ check points' "$tmp/$name.log" ;;
     district) grep -Eq 'DISTRICT TRAVERSAL PASS: .*3 east gate checks' "$tmp/$name.log" ;;
     opening_geometry) grep -Eq 'OPENING_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    occluder_default) grep -Fq 'WALL_CORES_DEFAULT count=0 enabled=false failures=[]' "$tmp/$name.log" ;;
+    occluder_geometry) grep -Eq 'WALL_CORES count=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     cafe_geometry) grep -Fq 'CAFE_GEOMETRY []' "$tmp/$name.log" ;;
     hardware_geometry) grep -Fq 'HARDWARE_GEOMETRY_RESULT failures=[]' "$tmp/$name.log" ;;
+    noodle_cart) grep -Eq 'NOODLE_CART_GEOMETRY .* failures=\[\]' "$tmp/$name.log" ;;
+    press_mechanics) grep -Eq 'PRESS_MECHANISM_RESULT frames=101 .* failures=\[\]' "$tmp/$name.log" ;;
+    press_entry) grep -Fq 'PRESS_ENTRY_RESULT events=[0] loaded_stage=1 failures=[]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -75,8 +80,15 @@ run_gate shelter --fixed-fps 60 --script res://weather/tests/shelter.gd -- --wug
 run_gate soundscape --fixed-fps 60 --script res://soundscape/tests/spatial.gd
 run_gate district --fixed-fps 60 --script res://district/tests/traversal.gd
 run_gate opening_geometry --fixed-fps 60 --script res://district/tests/opening_geometry.gd
+run_gate occluder_default --fixed-fps 60 --script res://district/tests/occluder_geometry.gd -- --wugang-smoke
+run_gate occluder_geometry --fixed-fps 60 --script res://district/tests/occluder_geometry.gd -- --wugang-smoke --wall-cores
 run_gate cafe_geometry --fixed-fps 60 --script res://district/tests/cafe_geometry.gd -- --wugang-smoke
 run_gate hardware_geometry --fixed-fps 60 --script res://district/tests/hardware_geometry.gd -- --wugang-smoke
+run_gate noodle_cart --fixed-fps 60 --script res://district/tests/noodle_cart_geometry.gd
+run_gate press_mechanics --fixed-fps 60 --script res://story/tests/press_mechanics.gd
+# The real-entry reload check must start at stage zero and not touch the route test save.
+mkdir -p "$tmp/press-data"
+XDG_DATA_HOME="$tmp/press-data" run_gate press_entry --fixed-fps 60 --script res://story/tests/press_views.gd -- --wugang-smoke
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke

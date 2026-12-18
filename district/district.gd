@@ -11,6 +11,7 @@ const HARBOR_CAFE = preload("res://district/harbor_cafe.gd")
 const TILES = preload("res://district/tiles.gdshader")
 const SERVICE_STEAM = preload("res://district/service_steam.gd")
 const AWNING_RUNOFF = preload("res://district/awning_runoff.gd")
+const STATIC_OCCLUSION = preload("res://district/static_occlusion.gd")
 const TEA_UPPER = preload("res://district/tea_upper.gd")
 const TEA_DISPLAY = preload("res://district/tea_display.gd")
 
@@ -20,6 +21,7 @@ const ACCENTS := [Color("c0573d"),Color("62c4bd"),Color("c7a259"),Color("4f9bba"
 const FACING := PI * .5
 const STATIC_BATCH_EXTENT := Vector2(21.0, 25.0)
 
+var _wall_cores_enabled := false
 var _solid := StaticBody3D.new()
 var _rng := RandomNumberGenerator.new()
 var _palette: Dictionary[String, StandardMaterial3D] = {}
@@ -34,6 +36,10 @@ var _scooter_mesh: ArrayMesh
 var geometry_primitives: int = 0
 
 func _ready() -> void:
+	# Hardware trial only; never persist this flag or alter the default viewport.
+	_wall_cores_enabled = OS.get_cmdline_user_args().has("--wall-cores")
+	if _wall_cores_enabled:
+		get_viewport().use_occlusion_culling = true
 	_rng.seed = 307808
 	_solid.name = "StreetCollision"
 	_solid.collision_layer = 1
@@ -78,6 +84,8 @@ func _box(p: Vector3, size: Vector3, surface: Material, solid: bool=false, yaw: 
 	_batch(_unit_box,surface,Transform3D(basis,p))
 	if solid:
 		_collide_box(p,size,euler)
+		if _wall_cores_enabled:
+			STATIC_OCCLUSION.consider(self, Transform3D(Basis.from_euler(euler),p), size, surface)
 
 func _collide_box(p: Vector3,size: Vector3,euler: Vector3=Vector3.ZERO) -> void:
 	var collision := CollisionShape3D.new()
@@ -776,19 +784,4 @@ func _scooter(p: Vector3,yaw: float,paint: Color) -> void:
 	_collide_box(p+turn*Vector3(0,.47,.04),Vector3(.50,.16,1.39),Vector3(0,yaw,0))
 
 func _noodle_cart(p: Vector3) -> void:
-	var rich := _material("diner pushcart stained wood",Color("744935"),.82)
-	var patina := _material("diner pushcart copper edge",Color("9b6548"),.52,.38)
-	var upper := _material("trolley frame painted linen",Color("674338"),.84)
-	var steel := _material("salt-dark iron",Color("323f47"),.43,.55)
-	var lantern := _material("diner pushcart side light",Color("b4834d"),.66,0.,Color("f2a260"),.75)
-	_box(p+Vector3(0,.54,0),Vector3(.77,.66,1.33),rich,true)
-	_box(p+Vector3(0,.918,0),Vector3(.89,.10,1.42),patina)
-	for x: float in [-.44,.44]:
-		for z: float in [-.62,.62]:
-			var q := p+Vector3(x,.18,z)
-			_pipe(q,q+Vector3(signf(x)*.075,0.,0.),.182,steel,1.,16)
-			_pipe(Vector3(q.x,p.y+.912,q.z),Vector3(q.x,p.y+1.86,q.z),.037,patina)
-	_box(p+Vector3(0,1.92,.0),Vector3(1.16,.11,1.58),upper,false,0.,0.,.10)
-	_box(p+Vector3(.55,1.82,.0),Vector3(.044,.25,1.53),rich)
-	_box(p+Vector3(.46,1.35,0),Vector3(.067,.31,.84),lantern)
-	_label("海棚食堂",p+Vector3(.499,1.35,0.),.57,Color("4b2d27"),FACING,40)
+	preload("res://district/harbor_noodle_cart.gd").place(self,p)

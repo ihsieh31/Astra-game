@@ -1,6 +1,8 @@
 extends Node3D
 ## Four custom-built service instruments. Visible fasteners, chamfered casings,
 ## hose glands and instrument faces are batched as instanced low-poly hardware.
+const Press = preload("res://story/punch_press.gd")
+var press: Press
 const F = preload("res://story/type/HarborLog.otf")
 static var library: Dictionary = {}
 static var materials: Dictionary = {}
@@ -37,6 +39,9 @@ func _ready() -> void:
 	lens.mesh = library["sphere"]
 	lens.scale = Vector3(0.095,0.095,0.068)
 	lens.position = Vector3(0,signal_y,0.29 if model_id != 3 else 0.45)
+	if model_id==0:
+		lens.scale=Vector3(.040,.040,.018)
+		lens.position=Vector3(-.180,signal_y,.206)
 	lens_mat = StandardMaterial3D.new()
 	lens_mat.roughness=0.21
 	lens_mat.emission_enabled=true
@@ -130,29 +135,11 @@ func _plate(text:String, x:float,y:float,z:float, max_w:float) -> void:
 	assembly.add_child(label)
 
 func _punch() -> void:
-	signal_y=1.20
-	_common_base(.61,.51)
-	_box(0,.60,0,.34,.90,.30,"enamel")
-	_box(0,.58,.165,.21,.59,.023,"steel")
-	for i in range(5):_box(0,.44+i*.050,.184,.15,.012,.018,"ink")
-	_box(0,1.20,0,.57,.58,.43,"steel")
-	_box(0,1.23,.13,.53,.48,.18,"enamel")
-	_box(0,1.51,0,.62,.042,.48,"zinc")
-	# Cream clock face and hands – local face points +Z.
-	_disc(0,1.335,.232,.115,.033,"brass")
-	_disc(0,1.335,.252,.099,.010,"paper")
-	for i in range(12):
-		var a:=i*TAU/12
-		_box(sin(a)*.082,1.335+cos(a)*.082,.262,.008,.020,.005,"ink",-a)
-	_box(.020,1.37,.269,.009,.076,.005,"ink",-.51)
-	_box(-.010,1.310,.271,.010,.060,.005,"rust",-.39)
-	_disc(0,1.335,.276,.010,.008,"brass")
-	_box(0,1.08,.243,.36,.066,.042,"brass")
-	_box(0,1.082,.267,.29,.020,.007,"ink")
-	_box(-.067,1.079,.313,.113,.008,.091,"paper")
-	for x in [-.228,.228]:
-		for y in [1.03,1.426]:_disc(x,y,.233,.012,.008,"zinc")
-	_plate("TIDE  /  01",0,.881,.158,.27)
+	press=Press.new()
+	assembly.add_child(press)
+	signal_y=1.078
+	_plate("M  0 1",-.112,1.157,.183,.062)
+	_plate("TIDE   /   01",-.036,1.330,.226,.104)
 	_collision(Vector3(.56,1.49,.44),Vector3(0,.745,0))
 
 func _tide() -> void:
@@ -260,6 +247,7 @@ func _light() -> void:
 
 func set_state(value:int) -> void:
 	state=value
+	if press!=null:press.set_station_state(value)
 	if lens_mat==null:return
 	var col:Color=[Color("#354847"),Color("#f4b86a"),Color("#89d4bb")][state]
 	lens_mat.albedo_color=col
@@ -270,6 +258,7 @@ func set_state(value:int) -> void:
 
 func set_capture(value:float) -> void:
 	capture=clampf(value,0,1)
+	if press!=null:press.set_capture(capture)
 
 func _process(delta:float) -> void:
 	oscillator+=delta

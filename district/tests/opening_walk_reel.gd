@@ -11,6 +11,7 @@ var physics_ticks := 0
 var held: Dictionary = {}
 var reports: Array[Dictionary] = []
 var failure := ""
+var submission_audit := false
 
 func _initialize() -> void:
 	call_deferred("_run")
@@ -18,6 +19,7 @@ func _initialize() -> void:
 func _run() -> void:
 	var flags := OS.get_cmdline_user_args()
 	numeric = flags.has("--numbers-only")
+	submission_audit = flags.has("--submission-audit")
 	dest = OS.get_environment("WUGANG_WALK_REEL")
 	if not flags.has("--wugang-smoke") or (not numeric and (not dest.is_absolute_path() or DisplayServer.get_name() == "headless")):
 		quit(2)
@@ -108,6 +110,12 @@ func _sample(label: String) -> void:
 	paused = true
 	RenderingServer.render_loop_enabled = true
 	await RenderingServer.frame_post_draw
+	if submission_audit:
+		# The first draw after a step is not necessarily a warm culling frame.
+		# Equal fixed-clock frame counts keep both variants' visual phase equal.
+		for i in 5: await RenderingServer.frame_post_draw
+		reports.back()["draws"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
+		reports.back()["primitives"] = RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var image := root.get_texture().get_image()
 	if not image or image.save_png(dest.path_join(label+".png")) != OK:
 		failure = "render missing for "+label
