@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+[ext_resource type="Script" path="res://market/night_tea.gd" id="1"]
+[node name="NightTea" type="Node3D"]
+position = Vector3(-20, 0, 31.8)
+rotation = Vector3(0, 1.5707963, 0)
+script = ExtResource("1")

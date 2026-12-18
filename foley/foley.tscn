@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://foley/contact_foley.gd" id="1"]
+
+[node name="BootFoley" type="Node3D" groups=["boot_foley"]]
+script = ExtResource("1")

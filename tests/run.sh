@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Launch full game in a disposable data home. Never reads/writes a player's save.
+set -euo pipefail
+src="$(cd "$(dirname "$0")/.." && pwd)"
+tmp="$(mktemp -d "${TMPDIR:-/tmp}/wugang-qa.XXXXXX")"
+trap 'rm -rf -- "$tmp"' EXIT
+export XDG_DATA_HOME="$tmp/data" XDG_CONFIG_HOME="$tmp/config" XDG_CACHE_HOME="$tmp/cache"
+export GODOT_SILENCE_ROOT_WARNING=1
+mkdir -p "$tmp/game" "$XDG_DATA_HOME" "$XDG_CONFIG_HOME" "$XDG_CACHE_HOME"
+(cd "$src" && tar --exclude=.git --exclude=.godot --exclude=artifacts --exclude=exports -cf - .) | tar -C "$tmp/game" -xf -
+engine="${GODOT:-godot}"
+# Some Godot script/runtime errors are logged without a nonzero engine exit code.
+run_gate() {
+  local name="$1"; shift
+  local status=0
+  local extra=()
+  if [[ ${WUGANG_QA_VERBOSE:-0} = 1 ]]; then extra+=(--verbose); fi
+  timeout "${WUGANG_QA_TIMEOUT:-180}" "$engine" "${extra[@]}" --headless --path "$tmp/game" "$@" >"$tmp/$name.log" 2>&1 || status=$?
+  cat "$tmp/$name.log"
+  if (( status != 0 )); then return "$status"; fi
+  if grep -Eq 'SCRIPT ERROR|SHADER ERROR|(^|[[:space:]])ERROR:|QA FAIL' "$tmp/$name.log"; then return 1; fi
+  case "$name" in
+    yard) grep -Eq 'RETURN WALK PASS [|] [0-9]+ check points' "$tmp/$name.log" ;;
+    district) grep -Eq 'DISTRICT TRAVERSAL PASS: .*3 east gate checks' "$tmp/$name.log" ;;
+    panel_lod) grep -Eq 'WUGANG_PANEL_LOD checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    dispatch_*) grep -Eq 'DISPATCH_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    pier_*) grep -Eq 'PIER_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    garment) grep -Eq "GARMENT RESULT checks=[0-9]+ failures=\[\]" "$tmp/$name.log" ;;
+    soundscape) grep -Eq "WUGANG_SOUNDSCAPE checks=[0-9]+ failures=\[\] driver=Dummy" "$tmp/$name.log" ;;
+    shelter) grep -Eq "WUGANG_SHELTER [0-9]+ checks 0 failures" "$tmp/$name.log" ;;
+    import) ;;
+    transitions) grep -Eq 'WUGANG_TRANSITIONS checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    sculpt) grep -Eq 'WUGANG_SCULPT .* failures=\[\]' "$tmp/$name.log" ;;
+    crossing_*) grep -Eq 'CROSSING_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    landmark) grep -Eq 'LANDMARK WALK [0-9]+ checks, [0-9]+/[0-9]+ grounded' "$tmp/$name.log" ;;
+    market) grep -Eq 'MARKET_WALK checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    neighbors) grep -Eq 'NEIGHBORS_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    *) grep -Eq 'WUGANG_QA .*"passed":true' "$tmp/$name.log" ;;
+  esac
+}
+run_gate import --editor --import
+run_gate menu --fixed-fps 60 --script res://tests/harbor_walk.gd -- --check-menu
+run_gate crossing_locked --fixed-fps 60 --script res://crossing/tests/roundtrip.gd -- --wugang-smoke --locked
+run_gate dispatch_empty --fixed-fps 60 --script res://workpier/tests/night_mail.gd -- --wugang-smoke --dispatch-empty
+run_gate route --fixed-fps 60 --script res://tests/harbor_walk.gd -- --wugang-smoke
+run_gate crossing_roundtrip --fixed-fps 60 --script res://crossing/tests/roundtrip.gd -- --wugang-smoke
+run_gate crossing_reload --fixed-fps 60 --script res://crossing/tests/roundtrip.gd -- --wugang-smoke --optic-reload
+run_gate saved --fixed-fps 60 --script res://tests/harbor_walk.gd -- --wugang-smoke --check-saved
+run_gate controller --fixed-fps 60 --script res://tests/controller.gd
+run_gate preferences --fixed-fps 60 --script res://tests/preferences.gd
+run_gate preferences_reload --fixed-fps 60 --script res://tests/preferences.gd -- --load-comfort
+run_gate market --fixed-fps 60 --script res://market/tests/walk.gd -- --wugang-smoke
+run_gate neighbors --fixed-fps 60 --script res://neighbors/tests/sidewalk_walk.gd -- --wugang-smoke
+run_gate sculpt --fixed-fps 60 --script res://player/tests/sculpt.gd -- --wugang-smoke
+run_gate transitions --fixed-fps 60 --script res://player/tests/transitions.gd -- --wugang-smoke
+run_gate landmark --fixed-fps 60 --script res://landmark/tests/roundtrip.gd -- --wugang-smoke
+run_gate shelter --fixed-fps 60 --script res://weather/tests/shelter.gd -- --wugang-smoke
+run_gate soundscape --fixed-fps 60 --script res://soundscape/tests/spatial.gd
+run_gate district --fixed-fps 60 --script res://district/tests/traversal.gd
+run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
+run_gate pier_route --fixed-fps 60 --script res://workpier/tests/roundtrip.gd -- --wugang-smoke
+run_gate pier_reload --fixed-fps 60 --script res://workpier/tests/roundtrip.gd -- --wugang-smoke --workpier-reload
+run_gate dispatch_carry --fixed-fps 60 --script res://workpier/tests/night_mail.gd -- --wugang-smoke --dispatch-carry
+run_gate dispatch_file --fixed-fps 60 --script res://workpier/tests/night_mail.gd -- --wugang-smoke --dispatch-file
+run_gate dispatch_reload --fixed-fps 60 --script res://workpier/tests/night_mail.gd -- --wugang-smoke --dispatch-reload
+run_gate garment --fixed-fps 60 --script res://player/tests/garments.gd -- --wugang-smoke
+run_gate panel_lod --fixed-fps 60 --script res://player/tests/panel_lod.gd -- --wugang-smoke

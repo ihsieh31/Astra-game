@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://landmark/house.gd" id="1"]
+
+[node name="TideRecordingHouse" type="Node3D" groups=["tide_recording_house"]]
+position = Vector3(-33, 0, -77.5)
+script = ExtResource("1")
