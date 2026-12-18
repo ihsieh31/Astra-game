@@ -1,7 +1,7 @@
 extends SceneTree
 ## Godot generates fresh editor node IDs when converting a GLB into a PackedScene.
-## Make just the current static, self-contained head scene reproducible. No node
-## references, animations, meshes, material parameters or image pixels are replaced.
+## Normalize IDs only on the self-contained head scene. Geometry, facial
+## targets, LODs, material values and embedded texture pixels must all survive.
 func _init() -> void:
 	var src := "res://player/sculpt/courier_head.glb"
 	var config := ConfigFile.new()
@@ -19,7 +19,7 @@ func _init() -> void:
 		return
 	var before := _snapshot(scene)
 	if before.is_empty():
-		_stop("Could not snapshot the two-surface static mesh")
+		_stop("Could not snapshot the two-surface head mesh and embedded materials")
 		return
 	var ids := PackedInt32Array()
 	for i in state.get_node_count():
@@ -40,7 +40,7 @@ func _init() -> void:
 		return
 	var check := ResourceLoader.load(dst, "PackedScene", ResourceLoader.CACHE_MODE_IGNORE_DEEP) as PackedScene
 	if not check or _snapshot(check) != before:
-		_stop("Reopened head changed scene transforms, names, vertices, indices, colors, normals or material properties")
+		_stop("Reopened head changed scene, base mesh, blend shapes, LODs or materials")
 		return
 	quit(0)
 
@@ -54,6 +54,13 @@ func _snapshot(scene: PackedScene) -> Array:
 		return []
 	var mesh := mesh_node.mesh
 	var saved := [root.name, mesh_node.name, root.transform, mesh_node.transform, mesh.get_aabb()]
+	var blend := PackedStringArray()
+	for i in mesh.get_blend_shape_count():
+		blend.append(String(mesh.get_blend_shape_name(i)))
+	var defaults := PackedFloat32Array()
+	for i in mesh_node.get_blend_shape_count():
+		defaults.append(mesh_node.get_blend_shape_value(i))
+	saved.append([blend, defaults, mesh.get_blend_shape_mode()])
 	for i in mesh.get_surface_count():
 		var mat := mesh.surface_get_material(i) as StandardMaterial3D
 		if not mat:
@@ -63,11 +70,22 @@ func _snapshot(scene: PackedScene) -> Array:
 		for p: Dictionary in mat.get_property_list():
 			if int(p.usage) & PROPERTY_USAGE_STORAGE and p.name not in [&"resource_path",&"resource_scene_unique_id"]:
 				var value: Variant = mat.get(p.name)
-				if value is Object: # This original GLB uses vertex paint, not external textures.
+				if value is Texture2D:
+					var embedded := (value as Texture2D).get_image()
+					if not embedded or embedded.is_empty():
+						root.free()
+						return []
+					properties[p.name] = [value.get_class(), embedded.get_size(), embedded.get_format(),
+						embedded.has_mipmaps(), embedded.get_data()]
+				elif value is Object:
 					root.free()
 					return []
-				properties[p.name] = value
-		saved.append([mesh.surface_get_arrays(i), mesh.surface_get_format(i), mesh.surface_get_primitive_type(i), properties])
+				else:
+					properties[p.name] = value
+		var render_surface: Dictionary = RenderingServer.mesh_get_surface(mesh.get_rid(), i)
+		var lod: Variant = render_surface.get("lods", [])
+		saved.append([mesh.surface_get_arrays(i), mesh.surface_get_format(i),
+			mesh.surface_get_primitive_type(i), mesh.surface_get_blend_shape_arrays(i), lod, properties])
 	root.free()
 	return saved
 

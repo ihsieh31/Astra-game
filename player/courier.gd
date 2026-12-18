@@ -202,6 +202,8 @@ func _build_body() -> void:
 			tint.shader = preload("res://player/sculpt/paint_compat.gdshader")
 			tint.set_shader_parameter("roughness",.69 if surface==0 else .32)
 			visage.set_surface_override_material(surface,tint)
+	if visage:
+		portrait.add_child(preload("res://player/courier_blink.gd").new(visage))
 	# Soft six-panel field cap, adjusting tab and reflective reverse tab at back.
 	_sewn(head,Vector3(0,0,-.010),[_r(.193,.092,.094,.004),_r(.202,.094,.098,.003),
 		_r(.219,.096,.095,.006),_r(.248,.087,.085,.009),_r(.269,.059,.068,.006),

@@ -247,7 +247,7 @@ func _blocks() -> void:
 			var z := 15. - float(n)*13.0 + (0. if side < 0. else -2.4)
 			_shop(side,z,index)
 		for i: int in range(6):
-			_lamp(side,21.5-float(i)*15.4)
+			_lamp(side,21.5-float(i)*15.4,i == 0)
 	for i: int in range(4):
 		_crates(Vector3(-6.76,.09,-9.+float(i)*2.33),(i+1)%3+1)
 		_crates(Vector3(6.84,.09,-37.+float(i)*2.4),(i+2)%3+1)
@@ -449,7 +449,7 @@ func _gable(p: Vector3,span: Vector2,rise: float,roof: Material,edge: Material) 
 	add_child(gable_end)
 	geometry_primitives += 1
 
-func _lamp(side: float,z: float) -> void:
+func _lamp(side: float,z: float,entry_pair: bool) -> void:
 	var iron := _material("salt-dark iron",Color("323f47"),.43,.55)
 	var base := Vector3(side*5.91,.092,z)
 	_box(base+Vector3(0,.18,0),Vector3(.19,.36,.19),iron,true)
@@ -460,7 +460,10 @@ func _lamp(side: float,z: float) -> void:
 	if z > 0.:
 		var fixture := base+Vector3(-side*1.12,5.59,0)
 		var tint := Color("ffd09c") if side < 0. else Color("ffe3bb")
-		_downlight("StreetLamp",fixture,Vector3(-side*.29,-1.,.18),tint,1.85,19.,68.)
+		# The first opposite pair meets at the ground. Limit high side spill
+		# at face height without dropping either lamp or its caster shadows.
+		var cutoff := 49.0 if entry_pair else 68.0
+		_downlight("StreetLamp",fixture,Vector3(-side*.29,-1.,.18),tint,1.85,19.,cutoff)
 	elif (side < 0. and z > -33.) or (side > 0. and z < -16.):
 		_local_light(base+Vector3(-side*1.12,5.49,0),Color("ffd09c"),2.5,12.8,false)
 

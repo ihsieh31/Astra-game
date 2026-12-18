@@ -44,6 +44,8 @@ run_gate() {
     shelter) grep -Eq "WUGANG_SHELTER [0-9]+ checks 0 failures" "$tmp/$name.log" ;;
     import) ;;
     transitions) grep -Eq 'WUGANG_TRANSITIONS checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    eye_orbits) grep -Eq 'WUGANG_EYE_ORBITS.*failures=\[\]' "$tmp/$name.log" ;;
+    courier_blink) grep -Eq 'WUGANG_BLINK.*near_automatic=true.*skew=true.*failures=\[\]' "$tmp/$name.log" ;;
     sculpt) grep -Eq 'WUGANG_SCULPT .* failures=\[\]' "$tmp/$name.log" ;;
     crossing_*) grep -Eq 'CROSSING_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     landmark) grep -Eq 'LANDMARK WALK [0-9]+ checks, [0-9]+/[0-9]+ grounded' "$tmp/$name.log" ;;
@@ -70,6 +72,8 @@ run_gate neighbors --fixed-fps 60 --script res://neighbors/tests/sidewalk_walk.g
 run_gate resident_weight --fixed-fps 60 --script res://neighbors/tests/resident_weight.gd -- --wugang-smoke
 run_gate street_cloth --fixed-fps 60 --script res://neighbors/tests/street_cloth.gd -- --wugang-smoke
 run_gate sculpt --fixed-fps 60 --script res://player/tests/sculpt.gd -- --wugang-smoke
+run_gate eye_orbits --fixed-fps 60 --script res://player/tests/eye_orbits.gd -- --wugang-smoke
+run_gate courier_blink --fixed-fps 60 --script res://player/tests/courier_blink.gd -- --wugang-smoke
 run_gate transitions --fixed-fps 60 --script res://player/tests/transitions.gd -- --wugang-smoke
 run_gate crossfall --fixed-fps 60 --script res://player/tests/crossfall.gd -- --wugang-smoke
 run_gate gait --fixed-fps 60 --script res://player/tests/gait_cycle.gd -- --wugang-smoke
