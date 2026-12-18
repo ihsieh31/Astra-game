@@ -17,7 +17,8 @@ var assembly: Node3D
 var arm: Node3D
 var beacon: SpotLight3D
 var oscillator := 0.0
-var wind_pipes: Array[Node3D] = []
+const WindRack = preload("res://story/wind_rack.gd")
+var wind_rack: WindRack
 var hands := PackedFloat32Array()
 const TideGauge = preload("res://story/tide_gauge.gd")
 var tide_gauge: TideGauge
@@ -46,6 +47,9 @@ func _ready() -> void:
 	if model_id==1:
 		lens.scale=Vector3(.041,.041,.020)
 		lens.position=TideGauge.SIGNAL
+	if model_id==2:
+		lens.scale=Vector3(.043,.043,.021)
+		lens.position=WindRack.SIGNAL
 	lens_mat = StandardMaterial3D.new()
 	lens_mat.roughness=0.21
 	lens_mat.emission_enabled=true
@@ -152,28 +156,10 @@ func _tide() -> void:
 	_collision(Vector3(.50,1.72,.35),Vector3(0,.86,-.015))
 
 func _wind() -> void:
-	signal_y=1.16
-	_common_base(.89,.52)
-	for x in [-.34,.34]:
-		_post(x,1.06,-.045,.044,1.83,"enamel")
-		_post(x,.25,-.045,.065,.14,"brass")
-	_box(0,1.997,-.045,.84,.072,.102,"enamel")
-	_box(0,2.049,-.045,.90,.034,.17,"zinc")
-	_box(0,.99,-.067,.69,.07,.054,"steel")
-	_box(0,1.13,.012,.33,.14,.10,"enamel")
-	_plate("風  /  WIND",0,1.13,.067,.29)
-	_bake(assembly)
-	for i in range(5):
-		var hook:=Node3D.new()
-		hook.position=Vector3(-.246+.122*i,1.940,-.025)
-		assembly.add_child(hook)
-		var length:float=[.41,.49,.365,.455,.32][i]
-		var drop:=.15+(i%2)*.040
-		_box(0,-drop*.5,0,.009,drop,.010,"rubber")
-		_post(0,-drop-length*.5,0,.027,length,"brass" if i%2==0 else "zinc")
-		_post(0,-drop-length+.006,0,.021,.008,"ink")
-		_bake(hook)
-		wind_pipes.append(hook)
+	wind_rack=WindRack.new()
+	assembly.add_child(wind_rack)
+	_plate("WIND   /   03",-.007,1.023,.060,.198)
+	_plate("SIM",-.007,.994,.060,.043)
 	_collision(Vector3(.80,2,.24),Vector3(0,1,-.050))
 
 func _light() -> void:
@@ -229,6 +215,7 @@ func set_state(value:int) -> void:
 	state=value
 	if press!=null:press.set_station_state(value)
 	if tide_gauge!=null:tide_gauge.set_station_state(value)
+	if wind_rack!=null:wind_rack.set_station_state(value)
 	if lens_mat==null:return
 	var col:Color=[Color("#354847"),Color("#f4b86a"),Color("#89d4bb")][state]
 	lens_mat.albedo_color=col
@@ -241,11 +228,9 @@ func set_capture(value:float) -> void:
 	capture=clampf(value,0,1)
 	if press!=null:press.set_capture(capture)
 	if tide_gauge!=null:tide_gauge.set_capture(capture)
+	if wind_rack!=null:wind_rack.set_capture(capture)
 
 func _process(delta:float) -> void:
 	oscillator+=delta
 	if state==1 and lens_mat!=null:lens_mat.emission_energy_multiplier=1.52+.45*sin(oscillator*2.5)+capture
-	for i in range(wind_pipes.size()):
-		wind_pipes[i].rotation.z=sin(oscillator*(1.05+i*.093)+i)*(.028+capture*.09)
-		wind_pipes[i].rotation.x=sin(oscillator*.73+i*.8)*.02
 	if arm!=null and state==2:arm.rotation.y=fmod(arm.rotation.y+delta*.90,TAU)

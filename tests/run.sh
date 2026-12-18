@@ -32,6 +32,8 @@ run_gate() {
     press_entry) grep -Fq 'PRESS_ENTRY_RESULT events=[0] loaded_stage=1 failures=[]' "$tmp/$name.log" ;;
     tide_mechanics) grep -Eq 'TIDE_MECHANICS_RESULT samples=101 .* failures=\[\]' "$tmp/$name.log" ;;
     tide_entry) grep -Eq 'TIDE_ENTRY_RESULT events=\[0, 1\] reloaded_stage=2 .* failures=\[\]' "$tmp/$name.log" ;;
+    wind_mechanics) grep -Eq 'WIND_MECHANICS_RESULT chimes=5 .* failures=\[\]' "$tmp/$name.log" ;;
+    wind_entry) grep -Eq 'WIND_ENTRY_RESULT events=\[0, 1, 2\] reloaded_stage=3 .* failures=\[\]' "$tmp/$name.log" ;;
     punch_performance) grep -Eq 'COURIER_PUNCH_SMOKE records=\[0\] contact_ticks=[0-9]+ .* failures=\[\]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -101,6 +103,9 @@ XDG_DATA_HOME="$tmp/punch-performance-data" run_gate punch_performance --fixed-f
 run_gate tide_mechanics --script res://story/tests/tide_mechanics.gd
 mkdir -p "$tmp/tide-entry-data"
 XDG_DATA_HOME="$tmp/tide-entry-data" run_gate tide_entry --fixed-fps 60 --script res://story/tests/tide_views.gd -- --wugang-smoke
+run_gate wind_mechanics --script res://story/tests/wind_mechanics.gd
+mkdir -p "$tmp/wind-entry-data"
+XDG_DATA_HOME="$tmp/wind-entry-data" run_gate wind_entry --fixed-fps 60 --script res://story/tests/wind_views.gd -- --wugang-smoke
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke
