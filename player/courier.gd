@@ -49,6 +49,7 @@ var push_off_age := 1.0
 var ground_offsets := Vector2.ZERO
 var contact_angles := Vector2.ZERO
 var contact_roll := Vector2.ZERO
+var workwear := preload("res://player/work_trousers.gd").new()
 const Tailoring := preload("res://player/tailoring.gd")
 var tar: StandardMaterial3D
 var shell: StandardMaterial3D
@@ -73,7 +74,10 @@ func _ready() -> void:
 		treated.normal_scale = .42
 		treated.uv1_scale = Vector3(2.2,2.2,1.)
 	rubber = _mat(Color("#282b28"), 0.88)
-	trousers = _cloth("#343e45", 0.89)
+	trousers = _cloth("#505b60", 0.86)
+	trousers.vertex_color_use_as_albedo = true
+	trousers.uv1_scale = Vector3(5.1,5.1,1.)
+	trousers.normal_scale = .27
 	binding = _cloth("#615d4c", 0.78)
 	metal = _mat(Color("#9b9784"), 0.43, 0.62)
 	retro = _mat(Color("#d7caaa"), 0.61, 0.15)
@@ -86,6 +90,8 @@ func _ready() -> void:
 	_build_body()
 	for side in [-1.0, 1.0]:
 		_build_limbs(side)
+	add_child(workwear)
+	workwear.cut(trousers)
 	animate_motion(0.016, 0.0, 0.0, 0.0, true, 0.0, 0.0, Callable())
 
 func _mat(color: Color, roughness: float, metallic := 0.0) -> StandardMaterial3D:
@@ -152,7 +158,6 @@ func _woven_mark(parent: Node3D, at: Vector3, size: Vector2, angle := 0.0) -> vo
 
 func _build_body() -> void:
 	torso = _node(self, Vector3.ZERO, "Pelvis")
-	_sewn(torso,Vector3.ZERO,[_r(-.10,.11,.076),_r(-.067,.169,.11),_r(.015,.178,.115),_r(.09,.159,.095)],trousers)
 	shoulder = _node(torso,Vector3(0,.035,0),"Jacket")
 	# Longer storm parka than a tight body shell: dropped fishtail, wrinkled hem, boxed torso.
 	var shell_rows:Array[Vector4]=[
@@ -285,19 +290,7 @@ func _follow_load(dt:float) -> void:
 func _build_limbs(side: float) -> void:
 	var name_side := "L" if side < 0.0 else "R"
 	var thigh := _node(self,Vector3.ZERO,"Thigh"+name_side)
-	_sewn(thigh,Vector3.ZERO,[
-		_r(-.238,.06,.062),_r(-.213,.073,.068),_r(-.176,.080,.074),_r(-.148,.073,.071),
-		_r(-.110,.086,.077),_r(-.060,.081,.079),_r(.005,.090,.082),_r(.095,.102,.092),_r(.152,.101,.096),_r(.217,.081,.083),_r(.232,.070,.062)],trousers,.86,.033)
-	var cargo := _box(thigh,Vector3(side*.078,.031,.002),Vector3(.043,.133,.091),tar)
-	cargo.rotation.z = -side*.10
-	_box(thigh,Vector3(side*.094,.08,.001),Vector3(.018,.029,.101),binding)
-	_cord(thigh,[Vector3(side*.071,-.19,.043),Vector3(side*.082,-.120,.039),Vector3(side*.081,-.058,.053),Vector3(side*.082,-.035,.057)],.003,tar)
 	var shin := _node(self,Vector3.ZERO,"Shin"+name_side)
-	_sewn(shin,Vector3.ZERO,[
-		_r(-.234,.057,.053),_r(-.204,.067,.062),_r(-.182,.061,.054),
-		_r(-.158,.068,.064),_r(-.121,.059,.056),_r(-.078,.063,.066),
-		_r(.018,.072,.080,.005),_r(.097,.077,.080),_r(.141,.073,.068),
-		_r(.174,.077,.072),_r(.205,.068,.065),_r(.225,.054,.058)],trousers,.88,.050)
 	# Short service boot uses an asymmetric last, articulated toe and visible piled sole.
 	var boot := _node(self,Vector3.ZERO,"Boot"+name_side)
 	_sewn(boot,Vector3.ZERO,[_r(-.096,.065,.133,-.069),_r(-.088,.078,.151,-.069),
@@ -541,6 +534,7 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 		_segment(uppers[i],socket,elbow,ARM_UP)
 		_segment(forearms[i],elbow,wrist,ARM_LO)
 		hands[i].transform = Transform3D(forearms[i].basis.orthonormalized(), wrist)
+	workwear.fit(torso, thighs, shins)
 
 
 ## Lower support of the boot sole ellipse after pitching (ankle is the origin).

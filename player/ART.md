@@ -6,6 +6,12 @@
 * `textiles/`：自製可重複平鋪的斜紋顏色、法線及手繪渡輪標記。原始織紋公式在 `source/generate_weave.py`。只在重新生成貼圖時需要 Python / NumPy / Pillow，遊戲執行不需要。
 * 以實際角色和照明檢查遠距第三人稱以及近距前後斜視；程序化人物不代表攝影掃描、動作捕捉或寫實人體實驗成果。
 
+## 一件會屈膝的工作褲
+
+角色原本用獨立的骨盆、兩段大腿和兩段小腿拼出長褲。現在 `work_trousers.gd` 將左右布片從靴筒一路裁到腰頭，內側依前後浪的弧線合到同一鞍形襠縫。兩邊縫端的空間位置及骨骼權重相同。大腿外袋貼著原布面起褶，前膝磨白、後小腿留量和靴口斜摺不沿整圈重複。資產由本專案的程式和織紋產生，沒有外部人體掃描、布料模擬或動作捕捉。
+
+遊戲原本的五個實際節點（骨盆、左右大小腿）連同膝部兩個角平分輔助骨，共同驅動一個蒙皮表面；大腿和小腿用同一個骨盆側向軸固定布料的朝向，膝部褶線分攤到輔助骨以免急彎夾扁。每個動作 tick 僅更新骨骼矩陣，不重建頂點。坎面、轉彎、跳躍和跑步使用同一件衣物。以 `godot --headless --fixed-fps 60 --script res://player/tests/workwear.gd -- --wugang-smoke` 檢查玩家真實按鍵下的接縫、膝寬和骨姿。實際畫面對照另以有顯示器的 Godot、`--resolution 800x450 --fixed-fps 60 --script res://player/tests/trouser_reel.gd -- --wugang-smoke`，指定 `WUGANG_TROUSER_FRAMES` 為已建立的輸出目錄絕對路徑；包含遊玩鏡頭及側面屈膝近攝，不用獨立美術場景代替。
+
 ## 頭像與服裝銜接
 * `sculpt/courier_head.glb` 是實際玩家節點使用的公尺制模型，不是宣傳照替身。下顎、眼窩、顴部、鼻背和唇形由同一曲面形成；眼瞼沿眼裂向外捲曲，耳輪由有深淺的環帶構成。膚色、眉毛、髮線與耳部血色屬頂點著色；皮膚／毛髮和眼表各一個渲染表面。帽子、頭部晃動、步態、靴底接觸和相機仍共用原本的節點。
 * `source/sculpt_courier.py` 是原始設計稿也是離線產生器。於專案根目錄執行 `python3 player/source/sculpt_courier.py`（NumPy、SciPy），再執行 `godot --headless --editor --import`。輸出不需外掛或 Python 即可運行；匯入啟用自動 LOD。相容渲染器使用 `sculpt/paint_compat.gdshader` 將 glTF 線性色彩轉回該渲染路徑所用的 sRGB。前後包帶由 `Tailoring.sling` 沿肩、帽緣到包身縫出同一條帶子。
