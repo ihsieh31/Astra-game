@@ -19,7 +19,8 @@ var beacon: SpotLight3D
 var oscillator := 0.0
 var wind_pipes: Array[Node3D] = []
 var hands := PackedFloat32Array()
-var gauge_pointer: Node3D
+const TideGauge = preload("res://story/tide_gauge.gd")
+var tide_gauge: TideGauge
 
 func setup(id: int) -> void: model_id = id
 
@@ -42,6 +43,9 @@ func _ready() -> void:
 	if model_id==0:
 		lens.scale=Vector3(.040,.040,.018)
 		lens.position=Vector3(-.180,signal_y,.206)
+	if model_id==1:
+		lens.scale=Vector3(.041,.041,.020)
+		lens.position=TideGauge.SIGNAL
 	lens_mat = StandardMaterial3D.new()
 	lens_mat.roughness=0.21
 	lens_mat.emission_enabled=true
@@ -143,32 +147,8 @@ func _punch() -> void:
 	_collision(Vector3(.56,1.49,.44),Vector3(0,.745,0))
 
 func _tide() -> void:
-	signal_y=1.34
-	_common_base(.64,.56)
-	_post(-.14,.92,-.09,.075,1.68,"steel")
-	_post(.17,.84,-.09,.045,1.55,"zinc")
-	_box(0,.88,.012,.435,1.46,.145,"enamel")
-	_box(-.073,.89,.102,.19,1.31,.036,"paper")
-	for i in range(22):
-		var wide:=.13 if i%5==0 else (.090 if i%2==0 else .057)
-		_box(-.155+wide/2,.285+i*.056,.126,wide,.012,.01,"rust" if i>=17 else "ink")
-	_box(.093,.86,.109,.037,1.10,.043,"zinc")
-	_box(.093,.70,.138,.075,.036,.036,"brass")
-	# Round pressure capsule with two response bands.
-	_disc(0,1.59,.075,.172,.17,"steel")
-	_disc(0,1.59,.171,.153,.032,"brass")
-	_disc(0,1.59,.192,.135,.010,"paper")
-	for i in range(9):
-		var a:=lerpf(-2.05,2.05,i/8.0)
-		_box(sin(a)*.103,1.59+cos(a)*.103,.205,.01,.023,.006,("rust" if i>6 else "ink"),-a)
-	_bake(assembly)
-	gauge_pointer=Node3D.new()
-	gauge_pointer.position=Vector3(0,1.59,.209)
-	assembly.add_child(gauge_pointer)
-	_box(0,.047,0,.009,.10,.008,"rust")
-	_disc(0,0,.007,.012,.007,"brass")
-	_bake(gauge_pointer)
-	_plate("WATER",.027,.18,.105,.28)
+	tide_gauge=TideGauge.new()
+	assembly.add_child(tide_gauge)
 	_collision(Vector3(.50,1.72,.35),Vector3(0,.86,-.015))
 
 func _wind() -> void:
@@ -248,6 +228,7 @@ func _light() -> void:
 func set_state(value:int) -> void:
 	state=value
 	if press!=null:press.set_station_state(value)
+	if tide_gauge!=null:tide_gauge.set_station_state(value)
 	if lens_mat==null:return
 	var col:Color=[Color("#354847"),Color("#f4b86a"),Color("#89d4bb")][state]
 	lens_mat.albedo_color=col
@@ -259,11 +240,11 @@ func set_state(value:int) -> void:
 func set_capture(value:float) -> void:
 	capture=clampf(value,0,1)
 	if press!=null:press.set_capture(capture)
+	if tide_gauge!=null:tide_gauge.set_capture(capture)
 
 func _process(delta:float) -> void:
 	oscillator+=delta
 	if state==1 and lens_mat!=null:lens_mat.emission_energy_multiplier=1.52+.45*sin(oscillator*2.5)+capture
-	if gauge_pointer!=null:gauge_pointer.rotation.z=-.31+sin(oscillator*.78)*(.060+capture*.18)
 	for i in range(wind_pipes.size()):
 		wind_pipes[i].rotation.z=sin(oscillator*(1.05+i*.093)+i)*(.028+capture*.09)
 		wind_pipes[i].rotation.x=sin(oscillator*.73+i*.8)*.02

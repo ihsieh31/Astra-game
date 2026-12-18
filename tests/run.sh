@@ -30,6 +30,8 @@ run_gate() {
     noodle_cart) grep -Eq 'NOODLE_CART_GEOMETRY .* failures=\[\]' "$tmp/$name.log" ;;
     press_mechanics) grep -Eq 'PRESS_MECHANISM_RESULT frames=101 .* failures=\[\]' "$tmp/$name.log" ;;
     press_entry) grep -Fq 'PRESS_ENTRY_RESULT events=[0] loaded_stage=1 failures=[]' "$tmp/$name.log" ;;
+    tide_mechanics) grep -Eq 'TIDE_MECHANICS_RESULT samples=101 .* failures=\[\]' "$tmp/$name.log" ;;
+    tide_entry) grep -Eq 'TIDE_ENTRY_RESULT events=\[0, 1\] reloaded_stage=2 .* failures=\[\]' "$tmp/$name.log" ;;
     punch_performance) grep -Eq 'COURIER_PUNCH_SMOKE records=\[0\] contact_ticks=[0-9]+ .* failures=\[\]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -96,6 +98,9 @@ mkdir -p "$tmp/press-data"
 XDG_DATA_HOME="$tmp/press-data" run_gate press_entry --fixed-fps 60 --script res://story/tests/press_views.gd -- --wugang-smoke
 mkdir -p "$tmp/punch-performance-data"
 XDG_DATA_HOME="$tmp/punch-performance-data" run_gate punch_performance --fixed-fps 60 --script res://player/tests/punch_performance_smoke.gd -- --wugang-smoke
+run_gate tide_mechanics --script res://story/tests/tide_mechanics.gd
+mkdir -p "$tmp/tide-entry-data"
+XDG_DATA_HOME="$tmp/tide-entry-data" run_gate tide_entry --fixed-fps 60 --script res://story/tests/tide_views.gd -- --wugang-smoke
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke

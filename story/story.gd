@@ -10,8 +10,8 @@ const PLACES: Array[Vector3] = [
 	Vector3(-4.45, 0.03, -46), Vector3(3.95, 0.03, -65)
 ]
 const STATIONS = ["值班鐘", "潮位尺", "風鈴架", "霧燈塔"]
-const ACTIONS = ["打上值班戳", "錄下潮聲", "採集風鈴聲", "播送末班暗號"]
-const MESSAGES = ["值班卡蓋好了。下一站，沿街找潮位尺。", "一長一短。海水在尺背留下兩個音。", "風鈴補上最後一音。去碼頭，把暗號送出去。", "末班船收到了。霧裡，有人為你留了一盞燈。"]
+const ACTIONS = ["打上值班戳", "錄下潮聲  /  SIM", "採集風鈴聲", "播送末班暗號"]
+const MESSAGES = ["值班卡蓋好了。下一站，沿街找潮位尺。", "一長一短。潮位已記下。 / SIMULATED", "風鈴補上最後一音。去碼頭，把暗號送出去。", "末班船收到了。霧裡，有人為你留了一盞燈。"]
 const CODES = ["PUNCH", "WATER", "WIND", "LIGHT"]
 const TIMES = [0.45, 1.2, 1.45, 1.25]
 const SOUNDS = [
