@@ -15,7 +15,9 @@ var lens_mat: StandardMaterial3D
 var signal_y := 1.2
 var assembly: Node3D
 var arm: Node3D
+const SignalTerminal = preload("res://story/signal_terminal.gd")
 var beacon: SpotLight3D
+var signal_terminal: SignalTerminal
 var oscillator := 0.0
 const WindRack = preload("res://story/wind_rack.gd")
 var wind_rack: WindRack
@@ -50,6 +52,9 @@ func _ready() -> void:
 	if model_id==2:
 		lens.scale=Vector3(.043,.043,.021)
 		lens.position=WindRack.SIGNAL
+	if model_id==3:
+		lens.scale=Vector3(.039,.039,.019)
+		lens.position=SignalTerminal.SIGNAL
 	lens_mat = StandardMaterial3D.new()
 	lens_mat.roughness=0.21
 	lens_mat.emission_enabled=true
@@ -163,52 +168,11 @@ func _wind() -> void:
 	_collision(Vector3(.80,2,.24),Vector3(0,1,-.050))
 
 func _light() -> void:
-	signal_y=1.02
-	_common_base(.85,.69)
-	_box(0,.55,0,.58,.82,.49,"enamel")
-	_box(0,.58,.263,.46,.65,.044,"steel")
-	_box(0,.57,.296,.37,.36,.029,"enamel")
-	for i in range(8):
-		_box(-.12+i*.034,.55,.318,.012,.19,.012,"ink")
-	for x in [-.165,.165]:_disc(x,.705,.320,.010,.010,"brass")
-	_box(0,.984,.015,.72,.082,.58,"brass")
-	_box(0,1.038,.02,.64,.055,.54,"steel")
-	_post(0,1.344,-.015,.139,.65,"enamel")
-	for y in [1.11,1.40,1.56]:_post(0,y,-.015,.158,.032,"brass")
-	_post(0,1.63,0,.29,.09,"steel")
-	_post(0,1.70,0,.254,.052,"brass")
-	_post(0,1.88,0,.189,.33,"glass")
-	for i in range(8):
-		var a:=i*TAU/8
-		_post(cos(a)*.213,1.89,sin(a)*.213,.012,.36,"brass")
-	for i in range(5):_post(0,1.74+i*.065,0,.197,.017,"zinc")
-	_post(0,2.08,0,.267,.072,"brass")
-	_post(0,2.145,0,.216,.066,"enamel")
-	_post(0,2.20,0,.06,.078,"brass")
-	_plate("L-04    霧港",0,.81,.297,.36)
-	_bake(assembly)
-	arm=Node3D.new()
-	arm.position=Vector3(0,1.88,0)
-	assembly.add_child(arm)
-	var pearl:=MeshInstance3D.new()
-	pearl.mesh=library["sphere"]
-	pearl.scale=Vector3(.11,.12,.06)
-	pearl.position=Vector3(0,0,-.208)
-	arm.add_child(pearl)
-	var pm:=StandardMaterial3D.new()
-	pm.albedo_color=Color("#fff0c5")
-	pm.emission_enabled=true
-	pm.emission=Color("#ffe5a0")
-	pm.emission_energy_multiplier=1.9
-	pearl.material_override=pm
-	beacon=SpotLight3D.new()
-	beacon.light_color=Color("#ffe0a0")
-	beacon.light_energy=3.2
-	beacon.spot_range=17.0
-	beacon.spot_angle=17.0
-	beacon.rotation.x=-.12
-	arm.add_child(beacon)
-	arm.visible=false
+	signal_terminal=SignalTerminal.new()
+	assembly.add_child(signal_terminal)
+	arm=signal_terminal.enabled_bridge
+	beacon=signal_terminal.beacon
+	_plate("L-04    霧港",0,.287,.237,.184)
 	_collision(Vector3(.67,2.15,.60),Vector3(0,1.075,0))
 
 func set_state(value:int) -> void:
@@ -216,6 +180,7 @@ func set_state(value:int) -> void:
 	if press!=null:press.set_station_state(value)
 	if tide_gauge!=null:tide_gauge.set_station_state(value)
 	if wind_rack!=null:wind_rack.set_station_state(value)
+	if signal_terminal!=null:signal_terminal.set_station_state(value)
 	if lens_mat==null:return
 	var col:Color=[Color("#354847"),Color("#f4b86a"),Color("#89d4bb")][state]
 	lens_mat.albedo_color=col
@@ -229,8 +194,8 @@ func set_capture(value:float) -> void:
 	if press!=null:press.set_capture(capture)
 	if tide_gauge!=null:tide_gauge.set_capture(capture)
 	if wind_rack!=null:wind_rack.set_capture(capture)
+	if signal_terminal!=null:signal_terminal.set_capture(capture)
 
 func _process(delta:float) -> void:
 	oscillator+=delta
 	if state==1 and lens_mat!=null:lens_mat.emission_energy_multiplier=1.52+.45*sin(oscillator*2.5)+capture
-	if arm!=null and state==2:arm.rotation.y=fmod(arm.rotation.y+delta*.90,TAU)

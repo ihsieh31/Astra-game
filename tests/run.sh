@@ -34,6 +34,9 @@ run_gate() {
     tide_entry) grep -Eq 'TIDE_ENTRY_RESULT events=\[0, 1\] reloaded_stage=2 .* failures=\[\]' "$tmp/$name.log" ;;
     wind_mechanics) grep -Eq 'WIND_MECHANICS_RESULT chimes=5 .* failures=\[\]' "$tmp/$name.log" ;;
     wind_entry) grep -Eq 'WIND_ENTRY_RESULT events=\[0, 1, 2\] reloaded_stage=3 .* failures=\[\]' "$tmp/$name.log" ;;
+    signal_mechanics) grep -Eq 'SIGNAL_MECHANICS_RESULT samples=101 lights=1 .* failures=\[\]' "$tmp/$name.log" ;;
+    signal_entry) grep -Eq 'SIGNAL_ENTRY_RESULT events=\[0, 1, 2, 3\] reloaded_stage=4 completes=1 .* failures=\[\]' "$tmp/$name.log" ;;
+    signal_retail) grep -Eq 'SIGNAL_ENTRY_RESULT events=\[0, 1, 2, 3\] reloaded_stage=4 completes=1 .* retail_return_escape=true failures=\[\]' "$tmp/$name.log" ;;
     punch_performance) grep -Eq 'COURIER_PUNCH_SMOKE records=\[0\] contact_ticks=[0-9]+ .* failures=\[\]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -108,6 +111,11 @@ XDG_DATA_HOME="$tmp/tide-entry-data" run_gate tide_entry --fixed-fps 60 --script
 run_gate wind_mechanics --script res://story/tests/wind_mechanics.gd
 mkdir -p "$tmp/wind-entry-data"
 XDG_DATA_HOME="$tmp/wind-entry-data" run_gate wind_entry --fixed-fps 60 --script res://story/tests/wind_views.gd -- --wugang-smoke
+run_gate signal_mechanics --script res://story/tests/signal_mechanics.gd
+mkdir -p "$tmp/signal-entry-data"
+XDG_DATA_HOME="$tmp/signal-entry-data" run_gate signal_entry --fixed-fps 60 --script res://story/tests/signal_views.gd -- --wugang-smoke
+mkdir -p "$tmp/signal-retail-data"
+XDG_DATA_HOME="$tmp/signal-retail-data" run_gate signal_retail --fixed-fps 60 --script res://story/tests/signal_views.gd -- --signal-lod-retail
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke

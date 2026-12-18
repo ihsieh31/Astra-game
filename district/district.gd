@@ -15,8 +15,9 @@ const STATIC_OCCLUSION = preload("res://district/static_occlusion.gd")
 const TEA_UPPER = preload("res://district/tea_upper.gd")
 const TEA_DISPLAY = preload("res://district/tea_display.gd")
 
-const SHOP_NAMES := ["海棚食堂", "三更茶室", "港口修理", "晨潮冰室", "青浪雜貨", "南灣藥局", "漁燈咖啡", "順風五金", "泊舟文具", "霧港旅社", "白帆製冰", "四方麵館"]
-const SHOP_EN := ["SEABOARD DINER", "NIGHT TEA", "HARBOR REPAIR", "TIDE ICE", "GREEN WAVE", "SOUTH BAY RX", "FISHERMAN'S LAMP", "TAILWIND TOOLS", "PIER STATIONERY", "WUGANG INN", "WHITE SAIL ICE", "FOUR WINDS"]
+const MUSIC_SHOP := preload("res://district/harbor_music_shop.gd")
+const SHOP_NAMES := ["海棚食堂", "三更茶室", "港口修理", "晨潮冰室", "青浪雜貨", "南灣樂局", "漁燈咖啡", "順風五金", "泊舟文具", "霧港旅社", "白帆製冰", "四方麵館"]
+const SHOP_EN := ["SEABOARD DINER", "NIGHT TEA", "HARBOR REPAIR", "TIDE ICE", "GREEN WAVE", "SOUTH BAY SOUND", "FISHERMAN'S LAMP", "TAILWIND TOOLS", "PIER STATIONERY", "WUGANG INN", "WHITE SAIL ICE", "FOUR WINDS"]
 const ACCENTS := [Color("c0573d"),Color("62c4bd"),Color("c7a259"),Color("4f9bba"),Color("82ab61"),Color("ae515b")]
 const FACING := PI * .5
 const STATIC_BATCH_EXTENT := Vector2(21.0, 25.0)
@@ -296,7 +297,9 @@ func _shop(side: float,z: float,index: int) -> void:
 	var clear_width := width*.76
 	var entry_bay := 2 if index == 0 else (1 if index == 6 else (-1 if index != 1 else 3))
 	var entry_z := z - clear_width*.5 + (float(entry_bay)+.5)*clear_width*.25
-	if entry_bay < 0:
+	if index == 5:
+		MUSIC_SHOP.replace(self,face,side,z,width,depth,height,clear_width,shell)
+	elif entry_bay < 0:
 		_box(Vector3(face+side*depth*.5,height*.5,z),Vector3(depth,height,width),shell,true)
 	elif index == 6:
 		HARBOR_CAFE.build(self,face,z,width,depth,height,clear_width*.25,shell)
@@ -311,6 +314,11 @@ func _shop(side: float,z: float,index: int) -> void:
 		_box(Vector3(face-side*.09,1.57,p),Vector3(.18,2.71,.11),brass)
 		if k < 4 and k != entry_bay:
 			var p_mid := p+clear_width*.125
+			if index == 5:
+				# The new display is authored, but consume the exact old samples.
+				if (k+index)%4!=0:
+					for unused in 12: _rng.randf()
+				continue
 			var shutter := (index in [1,4,7,10] and k == ((index+1)%4))
 			var surface := glass_live if (k+index)%4!=0 else glass_dark
 			if shutter:
@@ -374,9 +382,14 @@ func _shop(side: float,z: float,index: int) -> void:
 		sign_finish = _material("café letterboard enamel",Color("335b58"),.48,.12)
 	elif index==1:
 		sign_finish = _material("tea muted blue letterboard",Color("3a6666"),.56,.09)
+	elif index==5:
+		sign_finish = _material("South Bay blue vitreous enamel",Color("335461"),.54,.15)
 	_box(Vector3(face-side*.47,3.49,z),Vector3(.08,.59,width*.77),sign_finish)
-	_label(SHOP_NAMES[index],Vector3(face-side*.523,3.55,z),1.32,Color("fff7da"),yaw)
-	_label(SHOP_EN[index],Vector3(face-side*.525,3.29,z),1.37,Color("fff7da"),yaw,28)
+	if index == 5:
+		MUSIC_SHOP.label(self,Vector3(face-side*.523,3.565,z),yaw)
+	else:
+		_label(SHOP_NAMES[index],Vector3(face-side*.523,3.55,z),1.32,Color("fff7da"),yaw)
+	_label(SHOP_EN[index],Vector3(face-side*.525,3.245 if index==5 else 3.29,z),1.37,Color("fff7da"),yaw,28)
 	if index%2==0:
 		var blade_z := z + width*.35
 		_box(Vector3(face-side*1.14,4.28,blade_z),Vector3(.87,.15,.12),brass)
