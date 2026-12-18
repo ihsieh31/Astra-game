@@ -21,6 +21,8 @@ var _unit_box := BoxMesh.new()
 var _round_meshes: Dictionary[String, CylinderMesh] = {}
 var _batches: Dictionary[String, Dictionary] = {}
 var _rain_shaft: StandardMaterial3D
+var _lantern_shell: ArrayMesh
+var _service_plate: ArrayMesh
 var geometry_primitives: int = 0
 
 func _ready() -> void:
@@ -154,8 +156,6 @@ func _ground() -> void:
 	var stone := _material("slate sidewalk",Color("4b5557"),.71)
 	var trim := _material("weathered curb",Color("788184"),.78)
 	var expansion := _material("sidewalk joints",Color("292e36"),.88)
-	var stripe := _material("worn cold white road paint",Color("849491"),.74)
-	var yellow := _material("road center paint",Color("ab8940"),.81)
 	var drain := _material("drain casting",Color("252c32"),.43,.71)
 	var well := _material("storm drain void",Color("080f13"),.92)
 	_box(Vector3(0,-.24,-21),Vector3(11.3,.48,96),asphalt,true)
@@ -164,7 +164,6 @@ func _ground() -> void:
 		_box(Vector3(side*6.85,-.107,-21),Vector3(2.4,.38,96),stone,true)
 		_box(Vector3(side*5.64,.031,-21),Vector3(.22,.103,96),trim,true)
 		_box(Vector3(side*17.,-.21,-21),Vector3(18.,.54,96),stone,true)
-		_box(Vector3(side*5.12,.007,-21),Vector3(.055,.011,94),stripe)
 		for i: int in range(39):
 			var z := 25. - float(i)*2.45
 			_box(Vector3(side*6.85,.085,z),Vector3(2.3,.008,.013),expansion)
@@ -173,12 +172,6 @@ func _ground() -> void:
 			_box(Vector3(side*5.37,.011,z),Vector3(.41,.02,1.02),well)
 			for slat: int in range(7):
 				_box(Vector3(side*5.37,.022,z+(float(slat)-3.)*.126),Vector3(.38,.015,.046),drain)
-	for i: int in range(20):
-		var z := 23. - float(i)*4.5
-		_box(Vector3(0,.011,z),Vector3(.079,.017,2.1),yellow)
-	for crossing: float in [21.8,-58.8]:
-		for i: int in range(10):
-			_box(Vector3((float(i)-4.5)*.92,.018,crossing),Vector3(.5,.012,2.4),stripe)
 	# Side parapets continue into the southern weigh yard, open behind spawn.
 	var wall := _material("seawall mottled concrete",Color("414950"),.93)
 	for side: float in [-1.,1.]:
@@ -244,6 +237,12 @@ func _shop(side: float,z: float,index: int) -> void:
 			var surface := glass_live if (k+index)%4!=0 else glass_dark
 			if shutter:
 				_shop_shutter(face,side,p_mid,clear_width*.25-.106,index%2==0)
+				continue
+			if index == 0 and k == 3:
+				# Match the legacy decorative stream so the rest of the district
+				# keeps its seeded dimensions and props.
+				for unused: int in range(8):
+					_rng.randf()
 				continue
 			_box(Vector3(face-side*.047,1.56,p_mid),Vector3(.073,2.67,clear_width*.25-.105),surface)
 			if (k+index)%4!=0:
@@ -528,7 +527,10 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 	var left_len := entry_z-opening*.5-(z-width*.5)
 	var right_len := z+width*.5-(entry_z+opening*.5)
 	_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z-width*.5+left_len*.5),Vector3(RECESS,CLEAR,left_len),shell,true)
-	_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z+width*.5-right_len*.5),Vector3(RECESS,CLEAR,right_len),shell,true)
+	if index == 0:
+		_diner_window(face,side,entry_z+opening,opening*.91,entry_z+opening*.5,z+width*.5,RECESS,CLEAR,shell,frame)
+	else:
+		_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z+width*.5-right_len*.5),Vector3(RECESS,CLEAR,right_len),shell,true)
 	var terracotta := _material("backlit entrance terracotta",Color("a96544"),.79)
 	var warm_panel := _material("backroom cream enamel",Color("b68150"),.64,.03,Color("be7244"),.43)
 	var dining := _material("recessed wet floor",Color("4b4038"),.65)
@@ -552,6 +554,62 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 		_box(Vector3(inner_x-side*.43,.51,entry_z+opening*.24),Vector3(.54,.88,.61),kitchen,true)
 		_box(Vector3(inner_x-side*.42,.98,entry_z+opening*.24),Vector3(.59,.085,.66),frame)
 
+# The counter opening belongs to the same physical sill as the facade:
+# nested jambs and shelves are genuinely recessed, not silhouettes stuck on
+# a glowing plane. The solid sill preserves navigation and NPC street usage.
+func _diner_window(face: float,side: float,bay: float,span: float,begin: float,end: float,recess: float,clear_height: float,shell: Material,frame: Material) -> void:
+	const SILL := .96
+	const HEAD := 2.38
+	var left := bay-span*.5
+	var right := bay+span*.5
+	var centre := face+side*recess*.5
+	_box(Vector3(centre,clear_height*.5,(begin+left)*.5),Vector3(recess,clear_height,left-begin),shell,true)
+	_box(Vector3(centre,clear_height*.5,(end+right)*.5),Vector3(recess,clear_height,end-right),shell,true)
+	_box(Vector3(centre,SILL*.5,bay),Vector3(recess,SILL,span),shell,true)
+	_box(Vector3(centre,(HEAD+clear_height)*.5,bay),Vector3(recess,clear_height-HEAD,span),shell,true)
+	# Invisible stop inside the real opening, behind the counter hardware.
+	_collide_box(Vector3(face+side*.35,(SILL+HEAD)*.5,bay),Vector3(.06,HEAD-SILL,span))
+	var chalk := _tile(Color("c4b597"))
+	var enamel := _material("diner worn smoke-green enamel",Color("506855"),.51,.16)
+	var stainless := _material("diner brushed metal",Color("7d8581"),.42,.54)
+	var plate := _material("diner bone white porcelain",Color("dbd0b1"),.35,0.)
+	var iron := _material("diner blackened cast iron",Color("292822"),.68,.25)
+	var base := ShaderMaterial.new()
+	base.shader = preload("res://district/service_wood.gdshader")
+	base.resource_name = "diner oiled end grain"
+	if _service_plate == null:
+		_service_plate = _lathe_plate()
+	_box(Vector3(face+side*(recess-.13),1.66,bay),Vector3(.10,1.50,span),chalk)
+	_box(Vector3(face+side*.33,SILL+.022,bay),Vector3(.98,.061,span+.14),base)
+	_box(Vector3(face-side*.17,SILL+.044,bay),Vector3(.055,.066,span+.14),frame)
+	for z: float in [left+.042,right-.042]:
+		_box(Vector3(face+side*.065,1.68,z),Vector3(.19,1.46,.089),enamel)
+		_box(Vector3(face+side*1.37,1.67,z),Vector3(.19,1.43,.051),chalk)
+	_box(Vector3(face+side*.06,HEAD-.014,bay),Vector3(.19,.112,span),enamel)
+	_box(Vector3(face+side*1.15,1.86,bay),Vector3(.67,.058,span-.18),base)
+	_box(Vector3(face+side*.83,1.82,bay),Vector3(.05,.08,span-.18),stainless)
+	_box(Vector3(face+side*.66,1.025,bay-span*.235),Vector3(.47,.09,.53),iron)
+	var pot := Vector3(face+side*.66,1.071,bay-span*.23)
+	_pipe(pot,pot+Vector3(0,.245,0),.177,stainless,1.12,32)
+	_pipe(pot+Vector3(0,.24,0),pot+Vector3(0,.270,0),.206,stainless,.80,32)
+	_pipe(pot+Vector3(0,.273,0),pot+Vector3(0,.306,0),.042,iron,.83,12)
+	for sg: float in [-1.,1.]:
+		var a := pot+Vector3(0,.207,sg*.175)
+		_pipe(a,a+Vector3(0.,-.027,sg*.075),.025,iron,1.,12)
+	for row: int in range(3):
+		for stack: int in range(2+row):
+			var q := Vector3(face+side*(1.16 if row<2 else .42),(1.892 if row<2 else 1.02)+float(stack)*.032,bay+span*(.12+.20*float(row%2)))
+			var scale := 1. + float(row%2)*.17
+			_batch(_service_plate,plate,Transform3D(Basis.from_scale(Vector3(scale,1.,scale)),q))
+	for utensil: int in range(3):
+		var q := Vector3(face+side*1.40,1.803,bay+span*(float(utensil)*.16-.26))
+		_pipe(q,q-Vector3(.013,.244+float(utensil)*.015,0),.012,stainless,1.,10)
+		_pipe(q-Vector3(.013,.244+float(utensil)*.015,0),q-Vector3(.016,.313+float(utensil)*.015,0),.046,stainless,.79,12)
+	# One controllable light lives inside the room rather than painting the
+	# window plane itself emissive. Existing canopy still shelters the lane.
+	_box(Vector3(face+side*.96,2.305,bay),Vector3(.153,.048,.67),_rain_shaft)
+	_local_light(Vector3(face+side*.92,2.23,bay),Color("ffcd98"),1.21,2.45)
+
 func _shop_shutter(face: float,side: float,z: float,span: float,green: bool) -> void:
 	var metal := _material("roll-down shutter enamel %s"%green,Color("536e66") if green else Color("4e606d"),.6,.22)
 	var groove := _material("shutter stroke",Color("30393b"),.58,.28)
@@ -566,13 +624,19 @@ func _feature_front(face: float,side: float,z: float,index: int,span: float,awni
 	var under := face-side*(span-.23)
 	if index==0:
 		# Three offset, warm paper pendant lanterns; wrought hook arms don't float.
-		var lantern := _material("paper lamp shell",Color("a44829"),.81,.0,Color("ff7b40"),1.4)
+		var lantern := ShaderMaterial.new()
+		lantern.shader = preload("res://district/lantern.gdshader")
+		lantern.resource_name = "pleated oiled-paper shade"
+		if _lantern_shell == null:
+			_lantern_shell = _lathe_lantern()
 		for t: float in [-3.56,-.43,2.5]:
 			var top := Vector3(under,awning_y-.22,z+t)
 			_pipe(top,top-Vector3(0,.22,0),.021,metal)
-			_pipe(top-Vector3(0,.23,0),top-Vector3(0,.57,0),.173,lantern,.86,16)
-			_pipe(top-Vector3(0,.20,0),top-Vector3(0,.247,0),.124,handpainted,1.15,16)
-			_pipe(top-Vector3(0,.565,0),top-Vector3(0,.607,0),.131,handpainted,.79,16)
+			_batch(_lantern_shell,lantern,Transform3D(Basis(Vector3.UP,t),top))
+			_pipe(top-Vector3(0,.194,0),top-Vector3(0,.226,0),.085,metal,1.13,18)
+			_pipe(top-Vector3(0,.226,0),top-Vector3(0,.248,0),.106,handpainted,.95,24)
+			_pipe(top-Vector3(0,.566,0),top-Vector3(0,.59,0),.096,handpainted,1.02,24)
+			_pipe(top-Vector3(0,.59,0),top-Vector3(0,.615,0),.065,metal,1.14,18)
 		# A staggered timber screen continues to the edge, where staff post the menu.
 		_box(Vector3(face-side*1.17,1.61,z-3.78),Vector3(.18,1.05,.77),handpainted)
 		_box(Vector3(face-side*1.272,1.61,z-3.78),Vector3(.035,.92,.67),cream)
@@ -604,6 +668,55 @@ func _feature_front(face: float,side: float,z: float,index: int,span: float,awni
 			for run: int in range(3):
 				var a := q+Vector3(0,.26-float(run)*.087,0)
 				_pipe(a,a+Vector3(0,.024,0),.25-float(run)*.013,handpainted,1.,14)
+
+# Real silhouette, folded ribs and shaped ferrules for the three diner
+# pendants. One reusable mesh, seamless UVs, no extra light sources.
+func _lathe_lantern() -> ArrayMesh:
+	const SECTIONS := 48
+	const ROWS := 14
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for y: int in range(ROWS+1):
+		var v := float(y)/ROWS
+		var belly := pow(maxf(sin(v*PI),0.),.71)
+		for i: int in range(SECTIONS+1):
+			var u := float(i)/SECTIONS
+			var a := u*TAU
+			var pleat := .012*pow(.5+.5*cos(a*12.),3.)*belly
+			var r := lerpf(.095,.089,v)+.111*belly+pleat
+			mesh.set_uv(Vector2(u,v))
+			mesh.add_vertex(Vector3(cos(a)*r,-lerpf(.243,.569,v),sin(a)*r))
+	for y: int in range(ROWS):
+		for i: int in range(SECTIONS):
+			var j := y*(SECTIONS+1)+i
+			var k := j+SECTIONS+1
+			for idx: int in [j,k,j+1,j+1,k,k+1]:
+				mesh.add_index(idx)
+	mesh.generate_normals()
+	return mesh.commit()
+
+# One profile from foot ring to rolled lip and down to the glazed well.
+# Eighteen sections suffice behind a counter; the open top has real depth.
+func _lathe_plate() -> ArrayMesh:
+	const PROFILE := [Vector2(.00001,.005),Vector2(.053,.005),Vector2(.054,0.),
+		Vector2(.069,0.),Vector2(.071,.005),Vector2(.090,.007),Vector2(.111,.025),
+		Vector2(.111,.029),Vector2(.107,.031),Vector2(.102,.029),Vector2(.077,.016),
+		Vector2(.066,.012),Vector2(.00001,.012)]
+	const SECTIONS := 18
+	var mesh := SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for q: Vector2 in PROFILE:
+		for i: int in range(SECTIONS+1):
+			var a := float(i)/SECTIONS*TAU
+			mesh.add_vertex(Vector3(cos(a)*q.x,q.y,sin(a)*q.x))
+	for y: int in range(PROFILE.size()-1):
+		for i: int in range(SECTIONS):
+			var j := y*(SECTIONS+1)+i
+			var k := j+SECTIONS+1
+			for idx: int in [j,j+1,k,j+1,k+1,k]:
+				mesh.add_index(idx)
+	mesh.generate_normals()
+	return mesh.commit()
 
 func _scooter(p: Vector3,yaw: float,paint: Color) -> void:
 	var turn := Basis(Vector3.UP,yaw)

@@ -382,14 +382,14 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 	stride_speed = lerpf(stride_speed, speed, smooth_weight)
 	movement_blend = lerpf(movement_blend, smoothstep(0.08,1.4,stride_speed), 1.0-exp(-delta*10.0))
 	var run := smoothstep(2.0, 5.25, stride_speed)
-	var frequency := lerpf(1.70, 2.42, run)
-	# Keep a full-speed planted foot below the anatomical reach cap;
-	# a long sprint duty truncates distance and slides the planted boot forwards.
-	var stance := lerpf(0.62, 0.42, run)
+	# Each cycle is a full *left plus right* stride. Walking keeps double
+	# support; running spends more of its longer stride recovering in air.
+	var frequency := lerpf(1.20, 1.59, run)
+	var stance := lerpf(.545, .298, run)
 	phase = fposmod(phase + delta * frequency * movement_blend * (1.0 if grounded else 0.0), 1.0)
 	breath = sin(idle_time * 2.8) * (0.009+run*0.006)
 	turn_lean = lerpf(turn_lean, turn*(0.65+0.35*movement_blend), smooth_weight)
-	var double_phase := phase * TAU_F * 2.0
+	var step_cycle := fposmod(phase*2.,1.)
 	var idle := 1.0 - movement_blend
 	var support := -cos((phase-stance*0.48)*TAU_F)
 	var settled_side := -1.0 if rest_lead == 0 else 1.0
@@ -400,16 +400,23 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 		push_off_age = minf(1.0, push_off_age + delta)
 	else:
 		push_off_age = 1.0
-	var height := REST_HIP + breath + sin(double_phase)*lerpf(0.023,0.046,run)*movement_blend - impact_flex*0.205 - run*0.037
+	# Walk vaults over a straightening support leg; running compresses
+	# under load, then rises into suspension. Don't bob on the same sine
+	# for two gaits whose force and height profiles are nearly opposite.
+	var walk_vault := -.032*cos(step_cycle*TAU_F)
+	var run_spring := -.042*cos((step_cycle-.27)*TAU_F)
+	var height := REST_HIP + breath + (lerpf(walk_vault,run_spring,run)-lerpf(.022,.054,run))*movement_blend - impact_flex*.205
 	height -= absf(drive_lean)*0.020 + air_blend*0.032
 	torso.position = Vector3((support*.021*movement_blend + settled_side*.023*idle)*(1.0-air_blend) - turn_lean*.041, height, drive_lean*.018)
 	torso.rotation.z = turn_lean*.115 - support*.026*movement_blend + settled_side*.018*idle
-	var rib_twist := sin(phase*TAU_F)*.16*movement_blend
+	# Leading hip gains reach while the opposite shoulder advances.
+	var pelvis_yaw := -cos(phase*TAU_F)*lerpf(.105,.177,run)*movement_blend*(1.-air_blend)
+	torso.rotation.y = pelvis_yaw
+	var rib_twist := -1.63*pelvis_yaw+sin(phase*TAU_F)*.042*movement_blend
 	shoulder.rotation = Vector3(-run*.23 - drive_lean*.18 - impact_flex*.19, rib_twist + turn*.18 + settled_side*.037*idle, turn_lean*.045)
 	head.rotation = Vector3(run*.12 + drive_lean*.083 + impact_flex*.075, -rib_twist*.78 + turn*.26, -torso.rotation.z*.68)
-	_follow_load(delta)
 	var reach := stride_speed*stance/maxf(frequency,0.1)*0.50
-	reach = minf(reach,0.46)
+	reach = minf(reach,.498)
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var p := fposmod(phase + 0.5*float(i), 1.0)
@@ -424,10 +431,17 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 			foot_pitch = (0.19*(1.0-smoothstep(0.0,0.34,progress)) - 0.49*smoothstep(0.62,1.0,progress))*movement_blend
 		else:
 			var swing := (p-stance)/(1.0-stance)
-			var arc := sin(swing*PI)
-			foot_z += lerpf(reach,-reach,smoothstep(0.0,1.0,swing))*movement_blend
-			foot_y += arc*lerpf(0.118,0.233,run)*movement_blend
-			foot_pitch = lerpf(-0.49,0.19,smoothstep(0.0,1.0,swing))*movement_blend
+			# The heel folds behind the knee first, then the shin passes
+			# beneath the loaded hip. The knee doesn't pull the whole shoe
+			# forwards and upwards as a rigid pendulum.
+			var fold_peak := lerpf(.40,.30,run)
+			var lift := smoothstep(0.,fold_peak,swing)*(1.-smoothstep(fold_peak,1.,swing))
+			var sweep := smoothstep(.015+run*.065,.93-run*.06,swing)
+			var fold_back := lerpf(.026,.134,run)*sin(minf(swing/fold_peak,1.)*PI)
+			foot_z += (lerpf(reach,-reach,sweep)+fold_back)*movement_blend
+			foot_y += lift*lerpf(.121,.395,run)*movement_blend
+			foot_pitch = lerpf(-.49,.19,smoothstep(fold_peak*.70,.95,swing))*movement_blend
+			foot_pitch -= run*.26*lift*movement_blend
 		# During central stance the shoe briefly owns a spot on the pavement.
 		# Fade in/out before heel strike and toe-off, including during a pivot.
 		var support_step := grounded and p < stance and movement_blend > .06 and surface_query.is_valid()
@@ -486,16 +500,41 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 		foot_z = lerpf(foot_z, aerial_z, air_blend)
 		foot_y = lerpf(foot_y, aerial_y, air_blend)
 		foot_pitch = lerpf(foot_pitch, lerpf(.08 if is_lead else -.04, -.15 if is_lead else -.56, gather), air_blend)
-		var hip := torso.transform * Vector3(side*0.104,-0.021,0)
-		var toe := Vector3(foot_x,foot_y,foot_z)
-		var knee := _solve(hip,toe,LEG_UP,LEG_LO,Vector3(side*0.11,0,-1))
+		boots[i].position = Vector3(foot_x,foot_y,foot_z)
+		boots[i].rotation = Vector3(foot_pitch,-side*0.069,side*-0.022+contact_roll[i]*(1.0-air_blend))
+	# Place both feet before solving the pelvis: the old one-sided solve
+	# silently stretched the second bone when either ankle was unreachable.
+	# Keep its landing target; softly lower the hips into the joint envelope.
+	var excess := -INF
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var offset := torso.transform*Vector3(side*.104,-.021,0.)-boots[i].position
+		var max_height := sqrt(maxf(.0001,pow(LEG_UP+LEG_LO-.008,2.)-offset.x*offset.x-offset.z*offset.z))
+		excess=maxf(excess,offset.y-max_height)
+	const CUSHION := .015
+	var correction := excess if excess>CUSHION else pow(maxf(0.,excess+CUSHION),2.)/(4.*CUSHION)
+	torso.position.y-=correction
+	_follow_load(delta)
+	for i in range(2):
+		var side := -1.0 if i == 0 else 1.0
+		var p := fposmod(phase+.5*float(i),1.)
+		var lead := -1.0 if rest_lead == i else 1.0
+		var is_lead := i == jump_lead
+		var hip := torso.transform * Vector3(side*.104,-.021,0.)
+		var toe := boots[i].position
+		var knee := _solve(hip,toe,LEG_UP,LEG_LO,Vector3(side*.11,0.,-1.))
 		_segment(thighs[i],hip,knee,LEG_UP)
 		_segment(shins[i],knee,toe,LEG_LO)
-		boots[i].position = toe
-		boots[i].rotation = Vector3(foot_pitch,-side*0.069,side*-0.022+contact_roll[i]*(1.0-air_blend))
 		var socket := torso.transform * (shoulder.transform * Vector3(side*0.193,0.437,0.003))
-		var arm_cycle := cos(p*TAU_F)*lerpf(0.156,0.235,run)*movement_blend
-		var wrist := socket + Vector3(side*(0.071+run*0.021),-0.528 + run*0.165+absf(arm_cycle)*0.37,arm_cycle - run*0.135)
+		# Opposite-arm drive: construct the wrist from two anatomical
+		# lengths, with the elbow gathering on the forward recovery, rather
+		# than tracing a horizontal line and asking IK to repair the pose.
+		var pump := -cos(p*TAU_F-.12)
+		var upper_angle := -.14+pump*lerpf(.42,.83,run)*movement_blend-run*.12
+		var elbow_bend := .46+movement_blend*(.11+.70*run)+(.13+.15*run)*pump*movement_blend
+		var reach_down := -.296*cos(upper_angle)-.258*cos(upper_angle+elbow_bend)
+		var reach_sagittal := -.296*sin(upper_angle)-.258*sin(upper_angle+elbow_bend)
+		var wrist := socket+Vector3(side*(.074+.020*run),reach_down,reach_sagittal)
 		wrist += Vector3(side*.012, .016 if i == 0 else -.008, lead*.042)*idle
 		wrist += Vector3(side*.058, .092 + gather*.037, .105 if is_lead else -.12)*air_blend
 		var elbow := _solve(socket,wrist,ARM_UP,ARM_LO,Vector3(side*0.39,0.1,1.0))
