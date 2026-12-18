@@ -2,6 +2,7 @@ extends Node3D
 ## East Tally co-op: inspect a waybill and dispatch one tray to its matching bay.
 ## Coordinates and the moving freight rail are deliberately independent of the pawn.
 const Forge=preload("res://landmark/fabrication.gd")
+const Bank=preload("res://workpier/workshops.gd")
 const Paint=preload("res://workpier/finish.gdshader")
 const FONT=preload("res://workpier/type/TallyTC.otf")
 const STORE:="user://east_tally.cfg"
@@ -76,13 +77,7 @@ func _waterfront()->void:
 	var plane:=PlaneMesh.new();plane.size=Vector2(143,109)
 	var sea:=MeshInstance3D.new();var water:=ShaderMaterial.new();water.shader=preload("res://district/water.gdshader")
 	plane.material=water;sea.mesh=plane;sea.position=Vector3(71.8,-1.13,-35.6);sea.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF;add_child(sea)
-	# Far bank is the edge of the narrow working basin, not an infinite sheet.
-	for j in 9:
-		var z:float=-84.+j*11.3
-		g.box(Vector3(89.,-.81,z),Vector3(15.,1.32,11.33),"deck")
-		g.box(Vector3(84.+(j%3)*.97,1.8+float(j%2)*.43,z),Vector3(7.8,4.+float(j%2)*.86,9.95),"sheet")
-		g.box(Vector3(84.+(j%3)*.97,3.86+float(j%2)*.86,z),Vector3(8.2,.18,10.33),"iron")
-		for k in 4:g.box(Vector3(80.06+(j%3)*.97,2.72,z-3.65+k*2.34),Vector3(.044,.52,1.38),"gold" if (k+j)%3==0 else "glass")
+	Bank.new().build(self)
 	# Piled breakwater at mouth, tying the side inlet back to the harbor.
 	g.box(Vector3(41.,-.75,-90.),Vector3(84.,1.1,2.4),"deck")
 	for k in 8:g.pipe(Vector3(8.+k*9.,-1.65,-89.),Vector3(8.+k*9.,.53,-89.),.28,"iron")

@@ -48,6 +48,7 @@ var departure_anchors: Array[Vector3] = [Vector3.ZERO, Vector3.ZERO]
 var push_off_age := 1.0
 var ground_offsets := Vector2.ZERO
 var contact_angles := Vector2.ZERO
+var contact_roll := Vector2.ZERO
 const Tailoring := preload("res://player/tailoring.gd")
 var tar: StandardMaterial3D
 var shell: StandardMaterial3D
@@ -358,6 +359,7 @@ func _segment(mesh: Node3D, top: Vector3, bottom: Vector3, rest: float) -> void:
 func release_plants() -> void:
 	mount_samples = 0
 	planted.fill(false)
+	contact_roll = Vector2.ZERO
 	push_off_age = 1.0
 
 func animate_motion(delta: float, speed: float, turn: float, landing: float, grounded: bool, airtime: float, vertical: float, surface_query: Callable) -> void:
@@ -458,16 +460,24 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 			if i != rest_lead and push_off_age < .115:
 				foot_y += .040*sin(push_off_age*PI/.115)*absf(turn)
 		if grounded and surface_query.is_valid():
-			var front: float = surface_query.call(Vector3(foot_x,0.0,foot_z-0.17))
-			var rear: float = surface_query.call(Vector3(foot_x,0.0,foot_z+0.043))
-			contact_angles[i] = lerpf(contact_angles[i], clampf(atan2(front-rear,0.213),-0.43,0.43), smooth_weight)
+			var front: Vector2 = surface_query.call(Vector3(foot_x,0.0,foot_z-0.17))
+			var rear: Vector2 = surface_query.call(Vector3(foot_x,0.0,foot_z+0.043))
+			contact_angles[i] = lerpf(contact_angles[i], clampf(atan2(front.x-rear.x,0.213),-0.43,0.43), smooth_weight)
+			# Use two agreeing contacts on a sloped surface, not an apparent plane
+			# across a step edge, missed ray or vertical riser. No extra raycasts.
+			var roll_target := 0.0
+			if is_finite(front.y) and is_finite(rear.y) and absf(front.y-rear.y)<.12:
+				roll_target = clampf((front.y+rear.y)*.5,-.32,.32)
+			contact_roll[i] = lerpf(contact_roll[i],roll_target,smooth_weight)
 			# Keep the ellipse-derived sole tangent to its selected slope while pivoting onto heel/toe.
 			var surface_pitch := contact_angles[i]
 			var relative_pitch := foot_pitch
-			var support_y := rear*0.65 + front*0.35
+			var support_y := rear.x*0.65 + front.x*0.35
 			ground_offsets[i] = lerpf(ground_offsets[i],support_y,smooth_weight)
 			foot_pitch += surface_pitch
 			foot_y += ground_offsets[i] + _sole_clearance(relative_pitch) - 0.099
+		else:
+			contact_roll[i] *= exp(-delta * 13.0)
 		# Release from the actual leading foot; gather on ascent, then open the
 		# shins to meet the pavement. Both transitions retain the incoming pose.
 		var is_lead := i == jump_lead
@@ -482,7 +492,7 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 		_segment(thighs[i],hip,knee,LEG_UP)
 		_segment(shins[i],knee,toe,LEG_LO)
 		boots[i].position = toe
-		boots[i].rotation = Vector3(foot_pitch,-side*0.069,side*-0.022)
+		boots[i].rotation = Vector3(foot_pitch,-side*0.069,side*-0.022+contact_roll[i]*(1.0-air_blend))
 		var socket := torso.transform * (shoulder.transform * Vector3(side*0.193,0.437,0.003))
 		var arm_cycle := cos(p*TAU_F)*lerpf(0.156,0.235,run)*movement_blend
 		var wrist := socket + Vector3(side*(0.071+run*0.021),-0.528 + run*0.165+absf(arm_cycle)*0.37,arm_cycle - run*0.135)

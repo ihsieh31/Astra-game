@@ -22,6 +22,8 @@ run_gate() {
   case "$name" in
     yard) grep -Eq 'RETURN WALK PASS [|] [0-9]+ check points' "$tmp/$name.log" ;;
     district) grep -Eq 'DISTRICT TRAVERSAL PASS: .*3 east gate checks' "$tmp/$name.log" ;;
+    bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
+    crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     panel_lod) grep -Eq 'WUGANG_PANEL_LOD checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     dispatch_*) grep -Eq 'DISPATCH_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     pier_*) grep -Eq 'PIER_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -53,11 +55,13 @@ run_gate market --fixed-fps 60 --script res://market/tests/walk.gd -- --wugang-s
 run_gate neighbors --fixed-fps 60 --script res://neighbors/tests/sidewalk_walk.gd -- --wugang-smoke
 run_gate sculpt --fixed-fps 60 --script res://player/tests/sculpt.gd -- --wugang-smoke
 run_gate transitions --fixed-fps 60 --script res://player/tests/transitions.gd -- --wugang-smoke
+run_gate crossfall --fixed-fps 60 --script res://player/tests/crossfall.gd -- --wugang-smoke
 run_gate landmark --fixed-fps 60 --script res://landmark/tests/roundtrip.gd -- --wugang-smoke
 run_gate shelter --fixed-fps 60 --script res://weather/tests/shelter.gd -- --wugang-smoke
 run_gate soundscape --fixed-fps 60 --script res://soundscape/tests/spatial.gd
 run_gate district --fixed-fps 60 --script res://district/tests/traversal.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
+run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke
 run_gate pier_route --fixed-fps 60 --script res://workpier/tests/roundtrip.gd -- --wugang-smoke
 run_gate pier_reload --fixed-fps 60 --script res://workpier/tests/roundtrip.gd -- --wugang-smoke --workpier-reload
 run_gate dispatch_carry --fixed-fps 60 --script res://workpier/tests/night_mail.gd -- --wugang-smoke --dispatch-carry

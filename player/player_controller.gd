@@ -150,19 +150,22 @@ func _physics_process(delta: float) -> void:
 		turn_rate = move_toward(turn_rate, 0.0, delta*46.0)
 		turning *= exp(-delta * 11.0)
 	visual.rotation.y = visual_yaw - rotation.y
-	avatar.animate_motion(delta, speed, turning, landing, is_on_floor(), jump_age, velocity.y, _surface_height)
+	avatar.animate_motion(delta, speed, turning, landing, is_on_floor(), jump_age, velocity.y, _surface_sample)
 	_update_camera(delta)
 
-func _surface_height(local: Vector3) -> float:
+func _surface_sample(local: Vector3) -> Vector2:
 	if not is_on_floor():
-		return 0.0
+		return Vector2(0.0, INF)
 	var point := global_position + Vector3(local.x, 0.0, local.z).rotated(Vector3.UP, visual_yaw)
 	var ray := PhysicsRayQueryParameters3D.create(point + Vector3.UP * 0.26, point - Vector3.UP * 0.24, FOOT_MASK, [get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
 	if hit.is_empty():
-		return 0.0
+		return Vector2(0.0, INF)
 	var contact: Vector3 = hit["position"]
-	return clampf(contact.y - global_position.y, -0.20, 0.22)
+	var normal: Vector3 = hit["normal"]
+	var local_normal := normal.rotated(Vector3.UP, -visual_yaw)
+	var crossfall := atan2(-local_normal.x, local_normal.y) if normal.y > .72 else INF
+	return Vector2(clampf(contact.y - global_position.y, -0.20, 0.22), crossfall)
 
 func _update_camera(delta: float) -> void:
 	var weight := 1.0 - exp(-delta * 11.0) if delta > 0.0 else 1.0
