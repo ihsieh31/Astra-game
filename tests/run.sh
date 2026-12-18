@@ -30,6 +30,7 @@ run_gate() {
     noodle_cart) grep -Eq 'NOODLE_CART_GEOMETRY .* failures=\[\]' "$tmp/$name.log" ;;
     press_mechanics) grep -Eq 'PRESS_MECHANISM_RESULT frames=101 .* failures=\[\]' "$tmp/$name.log" ;;
     press_entry) grep -Fq 'PRESS_ENTRY_RESULT events=[0] loaded_stage=1 failures=[]' "$tmp/$name.log" ;;
+    punch_performance) grep -Eq 'COURIER_PUNCH_SMOKE records=\[0\] contact_ticks=[0-9]+ .* failures=\[\]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -93,6 +94,8 @@ run_gate press_mechanics --fixed-fps 60 --script res://story/tests/press_mechani
 # The real-entry reload check must start at stage zero and not touch the route test save.
 mkdir -p "$tmp/press-data"
 XDG_DATA_HOME="$tmp/press-data" run_gate press_entry --fixed-fps 60 --script res://story/tests/press_views.gd -- --wugang-smoke
+mkdir -p "$tmp/punch-performance-data"
+XDG_DATA_HOME="$tmp/punch-performance-data" run_gate punch_performance --fixed-fps 60 --script res://player/tests/punch_performance_smoke.gd -- --wugang-smoke
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke

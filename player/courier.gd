@@ -12,6 +12,7 @@ const TAU_F := 6.283185307179586
 var torso: Node3D
 var shoulder: Node3D
 var head: Node3D
+var punch_performance := preload("res://player/punch_performance.gd").new()
 # Suspended mass is presentation-only. Integrating the shoulder anchor's actual
 # world acceleration works on a turn, a stop and the ferry, without entering IK.
 var dispatch_bag: Node3D
@@ -504,6 +505,7 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 	const CUSHION := .015
 	var correction := excess if excess>CUSHION else pow(maxf(0.,excess+CUSHION),2.)/(4.*CUSHION)
 	torso.position.y-=correction
+	punch_performance.step(self, delta, speed, grounded and surface_query.is_valid(), ARM_UP, ARM_LO)
 	_follow_load(delta)
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
@@ -527,7 +529,9 @@ func animate_motion(delta: float, speed: float, turn: float, landing: float, gro
 		var wrist := socket+Vector3(side*(.074+.020*run),reach_down,reach_sagittal)
 		wrist += Vector3(side*.012, .016 if i == 0 else -.008, lead*.042)*idle
 		wrist += Vector3(side*.058, .092 + gather*.037, .105 if is_lead else -.12)*air_blend
-		var elbow := _solve(socket,wrist,ARM_UP,ARM_LO,Vector3(side*0.39,0.1,1.0))
+		var elbow_pole := Vector3(side*0.39,0.1,1.0)
+		wrist = punch_performance.wrist(self, i, socket, wrist, elbow_pole, ARM_UP, ARM_LO, _solve)
+		var elbow := _solve(socket,wrist,ARM_UP,ARM_LO,elbow_pole)
 		_segment(uppers[i],socket,elbow,ARM_UP)
 		_segment(forearms[i],elbow,wrist,ARM_LO)
 		sleeves[i].fit(uppers[i].transform,forearms[i].transform,torso.basis*shoulder.basis)

@@ -2,6 +2,9 @@ extends Node3D
 ## Maritime recording clock, real crank-slider and die. +Z faces the operator.
 ## Route data is authoritative. The animation never changes game state or delays saving.
 const Builder = preload("res://story/press_mesh.gd")
+const PUNCH_STATION_GROUP := &"courier_punch_station"
+const GRIP_START := Vector3(.167,.154,-.014)
+const GRIP_CONTACT := GRIP_START + Vector3(0,0,.052)
 const PIVOT := Vector3(.155,1.292,.286)
 const THROW := .044
 const LINK := .138
@@ -27,6 +30,7 @@ var card_y := 0.
 var _last := -1.
 func _ready()->void:
 	name="TideDutyPress"
+	add_to_group(PUNCH_STATION_GROUP)
 	card_y=_ram_y(1.)-TIP
 	_build()
 	_pose(0.)
@@ -102,7 +106,7 @@ func _build() -> void:
 	m.disk(0,0,-.031,.036,.018,3,32)
 	m.bar_xy(Vector2.ZERO,Vector2(.170,.157),.014,-.012,.0035,2)
 	m.bar_xy(Vector2(.052,.046),Vector2(.146,.133),.0023,.0036,.005,3)
-	var h:=Vector3(.167,.154,-.014)
+	var h:=GRIP_START
 	m.tube(h,h+Vector3(0,0,.103),.011,7)
 	for row in [[.005,.012,.020,.019],[.012,.024,.019,.023],[.024,.080,.023,.024],[.080,.094,.024,.019],[.094,.101,.019,.010]]:
 		m.tube(h+Vector3(0,0,row[0]),h+Vector3(0,0,row[1]),row[2],8,18,row[3])
@@ -200,3 +204,10 @@ func _process(delta:float)->void:
 	else:drive=move_toward(drive,target,delta*9.)
 	_pose(drive)
 	if return_clock<=0. and is_equal_approx(drive,target):set_process(false)
+
+# Operator-space grip centre, with the handle's axis along +Z. Optional stroke
+# samples are for testing reach before an arm commits, not moving the mechanism.
+func grip_frame(sample:float=-1.) -> Transform3D:
+	if sample < 0.:return lever.global_transform * Transform3D(Basis.IDENTITY,GRIP_CONTACT)
+	var twist := Basis(Vector3.BACK,_angle(sample))
+	return global_transform * Transform3D(twist,PIVOT+twist*GRIP_CONTACT)
