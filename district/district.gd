@@ -650,21 +650,13 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 	else:
 		_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z+width*.5-right_len*.5),Vector3(RECESS,CLEAR,right_len),shell,true)
 	var terracotta := _material("backlit entrance terracotta",Color("a96544"),.79)
-	var warm_panel := _material("backroom cream enamel",Color("b68150"),.64,.03)
 	var dining := _material("recessed wet floor",Color("4b4038"),.65)
 	_box(Vector3(face+side*.78,.092,entry_z),Vector3(1.87,.061,opening-.027),dining,true)
 	_box(Vector3(face+side*.79,2.70,entry_z),Vector3(1.76,.082,opening+.019),terracotta)
 	if index == 1:
 		TEA_DISPLAY.entry_door(self,face,side,entry_z,opening,RECESS)
 	else:
-		_box(Vector3(inner_x-side*.045,1.45,entry_z),Vector3(.10,2.46,opening-.051),warm_panel)
-		_box(Vector3(inner_x-side*.34,.88,entry_z+opening*.17),Vector3(.57,.15,opening*.62),frame)
-		for shelf_num: int in range(2):
-			var py := 1.12+float(shelf_num)*.53
-			_box(Vector3(inner_x-side*.21,py,entry_z),Vector3(.34,.058,opening*.88),frame)
-			for bowl: int in range(5):
-				var p := Vector3(inner_x-side*.25,py+.038,entry_z+(float(bowl)-2.)*opening*.16)
-				_pipe(p,p+Vector3(0,.107,0),.078,terracotta,1.32,12)
+		preload("res://district/harbor_diner_entry.gd").place(self,face,side,entry_z,opening)
 	for x: float in [.37,.77,1.17]:
 		_box(Vector3(face+side*x,.127,entry_z),Vector3(.023,.013,opening-.038),terracotta)
 	for latch: float in [-1.,1.]:
