@@ -59,3 +59,35 @@ pavement contact, collision bounds, winding, usable open spokes, and all three
 native mesh detail levels. With a native viewport and `-- --wugang-smoke`, use
 `district/tests/scooter_views.gd` for the same player-cam and staged close views
 in rainy and neutral inspection light.
+
+## Night Tea streetfront
+
+The upper row uses genuine recessed tiled returns through an ochre lime
+wall, separate jade-painted frames, shadowed backs and half-open shutters.
+Plaster is spatially shaded in metres with grain bandwidth fading to avoid
+distance aliasing. The original upper collision remains continuous, since
+the upper floor has no public path. Neutral inspection and rainy eye-level
+views use the same architectural mesh.
+
+The two grade-level display openings have actual masonry sides and lintels,
+cedar shelves, celadon and clay pieces, small fittings and local lighting.
+The display windows and the existing shutter retain the original closed
+collision; the tea doorway is unchanged. The display shop and the separate
+playable south-yard brewing interaction remain independent.
+
+Run `district/tests/tea_upper_views.gd` with a native viewport,
+`--fixed-fps 60 -- --wugang-smoke` and an absolute `WUGANG_TEA_VIEWS`
+directory. It walks with the real retail camera, then captures fixed
+street, upper-close and display viewpoints in wet and neutral light.
+
+## Fisherman's Lamp café
+
+The opposite café has an actual 3.46 m interior with three open window bays,
+a recessed doorway, a fitted coffee counter, original copper lever press,
+grounded seating, and a shaped awning. The street remains traversable and
+the sill, mullions and structure continue to collide. The roof atlas was
+regenerated from these combined elevations so it follows actual geometry.
+
+`district/tests/cafe_geometry.gd` validates open sightlines and solid fixture
+and doorway limits from the running game. Use `district/tests/cafe_views.gd`
+for matched wet and neutral views of the passing angle, counter and tables.

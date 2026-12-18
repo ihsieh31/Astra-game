@@ -13,3 +13,16 @@ godot --headless --fixed-fps 60 --script res://neighbors/tests/sidewalk_walk.gd 
 ```
 
 Tests measure both real boot transforms, ground contact and pace; check three round trips, an actual W/S approach, stopping, release and blocked-route reversal. To capture the three actual integrated resident closeups on a real renderer, set WUGANG_NEIGHBORS_CAPTURES to an absolute private output folder and run res://neighbors/tests/portrait.gd with the same user flag. No physical device frame rate is implied by these tests.
+
+### Resident stance and continuous tailoring
+
+Each stance foot retains an anchor in world space while the body turns and
+transfers weight. Swing releases to a predicted step and rolls through heel,
+flat contact and toe off without changing the capsule, route planner or
+yield rules. The coat and basket carrier use connected sleeve cuts, and the
+umbrella uses a curved fabric canopy and shaped ribs instead of flat facets.
+
+The main test series runs `neighbors/tests/resident_weight.gd` against real
+entry input and actual joint positions. `neighbors/tests/crossing_reel.gd`
+records matched native actor-perspective and close detail frames; it is a
+visual diagnostic, not a frame-rate benchmark.

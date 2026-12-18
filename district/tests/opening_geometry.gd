@@ -64,6 +64,14 @@ func _run() -> void:
 		var ground: float = r.get_shader_parameter("ground_y")
 		var box := runoff.multimesh.custom_aabb
 		_check(absf(edge.x+5.451)<.015 and edge.y>2.3 and edge.y<2.37 and ground>0. and ground<.03 and box.has_point(Vector3(edge.x,ground,edge.z)), "rain starts at lip and reaches exposed paving")
+	var tea_materials := {}
+	for n in district.get_children():
+		if (n is MeshInstance3D or n is MultiMeshInstance3D) and n.material_override:
+			tea_materials[n.material_override.resource_name]=true
+	_check(tea_materials.has("brushed ochre lime exterior") and tea_materials.has("tea blue green oil paint") and tea_materials.has("tea thin evening muslin"), "tea floor has the original lime, chased frame and separate muslin materials")
+	_check(absf(_hit_x(space,4.44,2.0)+8.87)<.045, "recessed tea visuals leave the upper building collider at the original facade")
+	_check(tea_materials.has("tea charcoal ceramics") and tea_materials.has("tea harvest celadon") and tea_materials.has("tea ink cedar display"), "tea room contains two pottery finishes and cedar rather than glass cards")
+	_check(absf(_hit_x(space,1.22,.2)+8.87)<.045, "opened tea display visuals do not let the player enter the window collider")
 	print("OPENING_GEOMETRY checks=",checks," failures=",failures)
 	quit(1 if not failures.is_empty() else 0)
 

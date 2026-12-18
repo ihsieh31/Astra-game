@@ -5,9 +5,12 @@ extends Node3D
 const FONT = preload("res://district/HarborSignsTC.otf")
 const ASPHALT = preload("res://district/asphalt.gdshader")
 const RETURN_CORNER = preload("res://district/return_corner.gd")
+const HARBOR_CAFE = preload("res://district/harbor_cafe.gd")
 const TILES = preload("res://district/tiles.gdshader")
 const SERVICE_STEAM = preload("res://district/service_steam.gd")
 const AWNING_RUNOFF = preload("res://district/awning_runoff.gd")
+const TEA_UPPER = preload("res://district/tea_upper.gd")
+const TEA_DISPLAY = preload("res://district/tea_display.gd")
 
 const SHOP_NAMES := ["海棚食堂", "三更茶室", "港口修理", "晨潮冰室", "青浪雜貨", "南灣藥局", "漁燈咖啡", "順風五金", "泊舟文具", "霧港旅社", "白帆製冰", "四方麵館"]
 const SHOP_EN := ["SEABOARD DINER", "NIGHT TEA", "HARBOR REPAIR", "TIDE ICE", "GREEN WAVE", "SOUTH BAY RX", "FISHERMAN'S LAMP", "TAILWIND TOOLS", "PIER STATIONERY", "WUGANG INN", "WHITE SAIL ICE", "FOUR WINDS"]
@@ -225,6 +228,8 @@ func _shop(side: float,z: float,index: int) -> void:
 	var entry_z := z - clear_width*.5 + (float(entry_bay)+.5)*clear_width*.25
 	if entry_bay < 0:
 		_box(Vector3(face+side*depth*.5,height*.5,z),Vector3(depth,height,width),shell,true)
+	elif index == 6:
+		HARBOR_CAFE.build(self,face,z,width,depth,height,clear_width*.25,shell)
 	else:
 		_recessed_shop_shell(face,side,z,width,depth,height,entry_z,clear_width*.25,shell,brass,index)
 	_box(Vector3(face+side*.02,2.97,z),Vector3(.31,.18,width+.13),edge)
@@ -240,6 +245,17 @@ func _shop(side: float,z: float,index: int) -> void:
 			var surface := glass_live if (k+index)%4!=0 else glass_dark
 			if shutter:
 				_shop_shutter(face,side,p_mid,clear_width*.25-.106,index%2==0)
+				continue
+			if index == 6:
+				# These windows are genuine apertures. Preserve downstream seeded art.
+				if (k+index)%4 != 0:
+					for unused: int in 8: _rng.randf()
+				continue
+			if index == 1 and k < 2:
+				# Preserve the seeded street layout after replacing the two
+				# diffuse placeholder panes and their twelve props each.
+				for unused in range(12):
+					_rng.randf()
 				continue
 			if index == 0 and k == 3:
 				# Match the legacy decorative stream so the rest of the district
@@ -277,10 +293,15 @@ func _shop(side: float,z: float,index: int) -> void:
 	for rib: int in range(7):
 		var at_z := awning_z+(float(rib)-3.)*awning_width*.151
 		_pipe(Vector3(face-side*.14,awning_y+span*.079,at_z),Vector3(face-side*span,awning_y-span*.08,at_z),.023,tar)
-	if index in [0,6]:
+	if index == 0:
 		_feature_front(face,side,z,index,span,awning_y,blade,brass)
 	_box(Vector3(face-side*.286,3.48,z),Vector3(.33,.73,width*.81),edge)
-	_box(Vector3(face-side*.47,3.49,z),Vector3(.08,.59,width*.77),glow)
+	var sign_finish: Material = glow
+	if index==6:
+		sign_finish = _material("café letterboard enamel",Color("335b58"),.48,.12)
+	elif index==1:
+		sign_finish = _material("tea muted blue letterboard",Color("3a6666"),.56,.09)
+	_box(Vector3(face-side*.47,3.49,z),Vector3(.08,.59,width*.77),sign_finish)
 	_label(SHOP_NAMES[index],Vector3(face-side*.523,3.55,z),1.32,Color("fff7da"),yaw)
 	_label(SHOP_EN[index],Vector3(face-side*.525,3.29,z),1.37,Color("fff7da"),yaw,28)
 	if index%2==0:
@@ -288,8 +309,8 @@ func _shop(side: float,z: float,index: int) -> void:
 		_box(Vector3(face-side*1.14,4.28,blade_z),Vector3(.87,.15,.12),brass)
 		_box(Vector3(face-side*1.62,4.04,blade_z),Vector3(.39,1.28,.14),glow)
 		_label("\n".join(SHOP_NAMES[index].split("")),Vector3(face-side*1.62,4.04,blade_z+.083),.65,Color("fff8dd"),0.,30)
-	# Staggered balconies, grilles and roof shapes break up the strip silhouette.
-	var storeys := int((height-3.7)/2.)
+	# The tea house's measured recesses replace this repeated flat window row.
+	var storeys := 0 if index == 1 else int((height-3.7)/2.)
 	for t: int in range(storeys):
 		var y := 4.48 + float(t)*1.93
 		for k: int in range(3):
@@ -527,11 +548,17 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 	const CLEAR := 2.82
 	var inner_x := face+side*RECESS
 	var lintel := (height+CLEAR)*.5
-	_box(Vector3(face+side*depth*.5,lintel,z),Vector3(depth,height-CLEAR,width),shell,true)
+	if index == 1:
+		TEA_UPPER.build(self,face,side,z,width,depth,height,CLEAR)
+	else:
+		_box(Vector3(face+side*depth*.5,lintel,z),Vector3(depth,height-CLEAR,width),shell,true)
 	_box(Vector3(face+side*(depth+RECESS)*.5,CLEAR*.5,z),Vector3(depth-RECESS,CLEAR,width),shell,true)
 	var left_len := entry_z-opening*.5-(z-width*.5)
 	var right_len := z+width*.5-(entry_z+opening*.5)
-	_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z-width*.5+left_len*.5),Vector3(RECESS,CLEAR,left_len),shell,true)
+	if index == 1:
+		TEA_DISPLAY.build(self,face,side,entry_z,opening,z-width*.5,z-width*.5+left_len,RECESS,CLEAR,shell)
+	else:
+		_box(Vector3(face+side*RECESS*.5,CLEAR*.5,z-width*.5+left_len*.5),Vector3(RECESS,CLEAR,left_len),shell,true)
 	if index == 0:
 		_diner_window(face,side,entry_z+opening,opening*.91,entry_z+opening*.5,z+width*.5,RECESS,CLEAR,shell,frame)
 	else:
@@ -541,16 +568,19 @@ func _recessed_shop_shell(face: float,side: float,z: float,width: float,depth: f
 	var dining := _material("recessed wet floor",Color("4b4038"),.65)
 	_box(Vector3(face+side*.78,.092,entry_z),Vector3(1.87,.061,opening-.027),dining,true)
 	_box(Vector3(face+side*.79,2.70,entry_z),Vector3(1.76,.082,opening+.019),terracotta)
-	_box(Vector3(inner_x-side*.045,1.45,entry_z),Vector3(.10,2.46,opening-.051),warm_panel)
-	_box(Vector3(inner_x-side*.34,.88,entry_z+opening*.17),Vector3(.57,.15,opening*.62),frame)
+	if index == 1:
+		TEA_DISPLAY.entry_door(self,face,side,entry_z,opening,RECESS)
+	else:
+		_box(Vector3(inner_x-side*.045,1.45,entry_z),Vector3(.10,2.46,opening-.051),warm_panel)
+		_box(Vector3(inner_x-side*.34,.88,entry_z+opening*.17),Vector3(.57,.15,opening*.62),frame)
+		for shelf_num: int in range(2):
+			var py := 1.12+float(shelf_num)*.53
+			_box(Vector3(inner_x-side*.21,py,entry_z),Vector3(.34,.058,opening*.88),frame)
+			for bowl: int in range(5):
+				var p := Vector3(inner_x-side*.25,py+.038,entry_z+(float(bowl)-2.)*opening*.16)
+				_pipe(p,p+Vector3(0,.107,0),.078,terracotta,1.32,12)
 	for x: float in [.37,.77,1.17]:
 		_box(Vector3(face+side*x,.127,entry_z),Vector3(.023,.013,opening-.038),terracotta)
-	for shelf_num: int in range(2):
-		var py := 1.12+float(shelf_num)*.53
-		_box(Vector3(inner_x-side*.21,py,entry_z),Vector3(.34,.058,opening*.88),frame)
-		for bowl: int in range(5):
-			var p := Vector3(inner_x-side*.25,py+.038,entry_z+(float(bowl)-2.)*opening*.16)
-			_pipe(p,p+Vector3(0,.107,0),.078,terracotta,1.32,12)
 	for latch: float in [-1.,1.]:
 		_box(Vector3(face+side*.07,1.39,entry_z+opening*.49*latch),Vector3(.139,2.59,.077),frame)
 	_local_light(Vector3(face+side*.68,2.37,entry_z),Color("ffc385"),1.3,3.3,index==0)
@@ -659,24 +689,6 @@ func _feature_front(face: float,side: float,z: float,index: int,span: float,awni
 		for n: int in range(8):
 			_box(Vector3(face-side*1.39,4.51,z-0.38+float(n)*.52),Vector3(.09,.85,.07),vent)
 		_box(Vector3(face-side*.67,5.02,z+1.42),Vector3(1.50,.21,4.39),vent,false,0.,0.,side*.10)
-	else:
-		# Painted wood louvres beneath café bay, kept on the sidewalk side.
-		for k: int in range(5):
-			_box(Vector3(under,awning_y-.327,z-2.6+float(k)*.48),Vector3(.067,.46,.445),skin)
-		for side_bar: float in [-1.,1.]:
-			_box(Vector3(face-side*.44,1.45,z+side_bar*4.7),Vector3(.18,2.23,.72),handpainted)
-			for q: int in range(9):
-				_box(Vector3(face-side*.548, .62+float(q)*.19,z+side_bar*4.7),Vector3(.059,.065,.67),metal)
-		# Dark notice lettering readable against the glowing open entrance.
-		_box(Vector3(face-side*.86,1.32,z+2.6),Vector3(.094,.67,.51),handpainted)
-		_label("漁燈咖啡",Vector3(face-side*.918,1.52,z+2.6),.40,Color("e8dcbf"),-side*FACING,36)
-		var wicker := _material("market woven cane",Color("92755b"),.77)
-		for basket: int in range(3):
-			var q := Vector3(face-side*(1.25+float(basket%2)*.52),.11,z+2.3+float(basket)*.49)
-			_pipe(q,q+Vector3(0,.35,0),.21,wicker,1.15,14)
-			for run: int in range(3):
-				var a := q+Vector3(0,.26-float(run)*.087,0)
-				_pipe(a,a+Vector3(0,.024,0),.25-float(run)*.013,handpainted,1.,14)
 
 # Real silhouette, folded ribs and shaped ferrules for the three diner
 # pendants. One reusable mesh, seamless UVs, no extra light sources.
