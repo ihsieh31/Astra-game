@@ -25,3 +25,9 @@ References: [Godot 4.8 renderer feature matrix](https://docs.godotengine.org/en/
 For a three-way comparison on the same backend device, run `python3 renderlab/compare.py /absolute/output-parent`. Each run hashes authored Godot scripts, scenes, imports and common game assets before/after the measurement and refuses a changed tree. The comparison checks source fingerprints, view extents, runtime method, native logs, and quantiles against raw intervals. It refuses missing, stale, mismatched, or fallback runs rather than silently normalizing them. Software GL and Vulkan may report different *names* for the same physical device; investigate a mismatch rather than hand-editing identity fields.
 
 The first measured comparison and its limits are recorded in [BASELINE.md](BASELINE.md).
+
+For exported-game legacy hardware acceptance, use the separate
+[quality and presentation gate](QUALITY-GATE.md). The lab's software adapter
+and internal post-draw intervals cannot validate the native 4K/120 target.
+Run the offline analyzer tests with
+`python3 -m unittest discover -s renderlab -p 'test_*.py'`.
