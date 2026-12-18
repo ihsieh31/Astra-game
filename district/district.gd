@@ -4,6 +4,8 @@ extends Node3D
 ## Building collisions and scene art share transforms, but small trim has no collision.
 const FONT = preload("res://district/HarborSignsTC.otf")
 const ASPHALT = preload("res://district/asphalt.gdshader")
+const LAID_STONE = preload("res://district/laid_stone.gdshader")
+const WALK_ROOFS = preload("res://weather/roof_height.png")
 const RETURN_CORNER = preload("res://district/return_corner.gd")
 const HARBOR_CAFE = preload("res://district/harbor_cafe.gd")
 const TILES = preload("res://district/tiles.gdshader")
@@ -156,23 +158,30 @@ func _local_light(p: Vector3, tint: Color, power: float, reach: float, shadow: b
 	light.shadow_enabled = shadow
 	add_child(light)
 
+
+func _laid_stone(tint:Color, curb:bool) -> ShaderMaterial:
+	var surface := ShaderMaterial.new()
+	surface.shader=LAID_STONE
+	surface.resource_name="measured curb granite" if curb else "staggered slate sidewalk"
+	surface.set_shader_parameter("pigment",tint)
+	surface.set_shader_parameter("curb",curb)
+	surface.set_shader_parameter("roof_heights",WALK_ROOFS)
+	return surface
+
 func _ground() -> void:
 	var asphalt := ShaderMaterial.new()
 	asphalt.shader = ASPHALT
 	var stone := _material("slate sidewalk",Color("4b5557"),.71)
-	var trim := _material("weathered curb",Color("788184"),.78)
-	var expansion := _material("sidewalk joints",Color("292e36"),.88)
+	var paving := _laid_stone(Color("585c55"),false)
+	var trim := _laid_stone(Color("788184"),true)
 	var drain := _material("drain casting",Color("252c32"),.43,.71)
 	var well := _material("storm drain void",Color("080f13"),.92)
 	_box(Vector3(0,-.24,-21),Vector3(11.3,.48,96),asphalt,true)
 	# Gentle street-level edges to step onto curb. Broad floor behind both sets.
 	for side: float in [-1.,1.]:
-		_box(Vector3(side*6.85,-.107,-21),Vector3(2.4,.38,96),stone,true)
+		_box(Vector3(side*6.85,-.107,-21),Vector3(2.4,.38,96),paving,true)
 		_box(Vector3(side*5.64,.031,-21),Vector3(.22,.103,96),trim,true)
 		_box(Vector3(side*17.,-.21,-21),Vector3(18.,.54,96),stone,true)
-		for i: int in range(39):
-			var z := 25. - float(i)*2.45
-			_box(Vector3(side*6.85,.085,z),Vector3(2.3,.008,.013),expansion)
 		for i: int in range(8):
 			var z := 18. - float(i)*11.8
 			_box(Vector3(side*5.37,.011,z),Vector3(.41,.02,1.02),well)
@@ -209,6 +218,20 @@ func _shop(side: float,z: float,index: int) -> void:
 	var height := 5.35 + rye*1.39 + _rng.randf_range(-.45,.46)
 	var width: float = [9.55,7.89,10.72,9.72,9.93,10.19,11.24,8.64,10.51,10.93,8.93,9.76][index]
 	var depth := 7.2 + _rng.randf_range(-.4,1.1)
+	if index == 7:
+		# Same 16 decorative samples (third and fourth old display bays).
+		for sample in 16:
+			_rng.randf()
+		preload("res://district/harbor_ironmongery.gd").place(self,face,z,width,depth,height)
+		var cap := _material("weathered roof",Color("30494e"),.56,.39)
+		var fittings := _material("oxidized frame",Color("785d49"),.48,.46)
+		_box(Vector3(face+depth*.49,height+.11,z),Vector3(depth+.5,.25,width+.27),cap)
+		var tank := Vector3(face+depth*.33,height+.23,z+2.1)
+		_pipe(tank,tank+Vector3(0,1.2,0),.69,cap,1.,20)
+		for band: int in 3:
+			var collar := tank+Vector3(0,.15+float(band)*.4,0)
+			_pipe(collar,collar+Vector3(0,.041,0),.708,fittings,1.,20)
+		return
 	var accent: Color = ACCENTS[(index + (2 if side > 0. else 0)) % ACCENTS.size()]
 	var tile_tint := [Color("64665b"),Color("877972"),Color("716e62"),Color("586b73")][index%4] as Color
 	var shell: Material = _tile(tile_tint)

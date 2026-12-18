@@ -26,3 +26,9 @@ The main test series runs `neighbors/tests/resident_weight.gd` against real
 entry input and actual joint positions. `neighbors/tests/crossing_reel.gd`
 records matched native actor-perspective and close detail frames; it is a
 visual diagnostic, not a frame-rate benchmark.
+
+The lower cloth uses a continuous cut across each knee, with a common
+seat seam and a rotation-bisector support over each anatomical hinge.
+The stretch pose follows the existing solved joints and takes no part
+in root motion or path decisions. The `street_cloth.gd` fixture checks
+deformed knee widths, seat closure and boot reach on the real scene.

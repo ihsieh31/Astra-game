@@ -91,3 +91,32 @@ regenerated from these combined elevations so it follows actual geometry.
 `district/tests/cafe_geometry.gd` validates open sightlines and solid fixture
 and doorway limits from the running game. Use `district/tests/cafe_views.gd`
 for matched wet and neutral views of the passing angle, counter and tables.
+
+## Opening street paving
+
+The actual raised sidewalk uses staggered slate courses with metre-scale
+joints; the curb uses a separate granite course. Tile-to-tile mineral
+variation, mortar, wear and close normal relief replace the old evenly
+spaced decorative lines. Geometry and collision heights are unchanged.
+Wetting reads the same roof-height texture as the game's eaves and actual
+rain intensity. Covered slabs keep a drier core while the exposed curb
+darkens and grows smoother; the small gutter-bound runoff term can still
+reach the edge of sheltered pavement.
+
+`district/tests/paving_views.gd` captures the real follow camera and same
+night-light dry/wet inspection crop. Use native Godot with
+`--fixed-fps 60 -- --wugang-smoke` and absolute `WUGANG_PAVING_VIEWS`.
+It hides only the unrelated rain draws for the controlled comparison and also
+takes a wet street view and a neutral detail view.
+
+## Hardware store row
+
+The forwarding hardware shop uses mineral brick, structural piers, actual
+recessed tool and parts displays, a separate center shutter and a small door
+visor. This is an architectural replacement, not a color swap over the old
+flat storefront. The original walk boundary and RNG stream are retained.
+The regenerated roof atlas removes only the replaced oversized overhang.
+
+Use `district/tests/hardware_geometry.gd` to exercise the installed collision
+and modeled bays in the actual main scene. `district/tests/hardware_views.gd`
+captures matching rainy and neutral street and detail views.

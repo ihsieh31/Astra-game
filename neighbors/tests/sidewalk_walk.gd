@@ -24,16 +24,26 @@ func _run()->void:
 	for p in figures:
 		old_feet.append([p.coat.feet[0].global_position,p.coat.feet[1].global_position])
 		var parts:Array=p.coat.find_children("*","MeshInstance3D",true,false)
-		_check(parts.size()<=14 and parts.size()>=10,"%s mesh batching: %d opaque articulated submissions"%[p.name,parts.size()])
+		var carriers:=0
+		for part:MeshInstance3D in parts:
+			if part.name=="ContinuousCloth" and part.skin and part.skin.get_bind_count()==7 and part.mesh.get_surface_count()==1:
+				carriers+=1
+		_check(parts.size()<=14 and parts.size()>=7 and carriers==1,"%s mesh batching: %d opaque parts, one skinned trouser carrier"%[p.name,parts.size()])
 		var wrong_winding:=0
 		var triangles:=0
 		for part:MeshInstance3D in parts:
 			var data:=part.mesh.surface_get_arrays(0)
 			var verts:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 			var norms:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
-			for v in range(0,verts.size(),3):
-				var geometric:Vector3=(verts[v+1]-verts[v]).cross(verts[v+2]-verts[v])
-				var paint:Vector3=norms[v]+norms[v+1]+norms[v+2]
+			var indexed= data[Mesh.ARRAY_INDEX]
+			var has_index:bool=indexed is PackedInt32Array and not indexed.is_empty()
+			var elements:int=indexed.size() if has_index else verts.size()
+			for v in range(0,elements,3):
+				var a:int=indexed[v] if has_index else v
+				var b:int=indexed[v+1] if has_index else v+1
+				var c:int=indexed[v+2] if has_index else v+2
+				var geometric:Vector3=(verts[b]-verts[a]).cross(verts[c]-verts[a])
+				var paint:Vector3=norms[a]+norms[b]+norms[c]
 				if geometric.dot(paint)>1e-7:wrong_winding+=1
 				triangles+=1
 		_check(triangles>1100 and wrong_winding==0,"%s clockwound front faces: %d triangles"%[p.name,triangles])

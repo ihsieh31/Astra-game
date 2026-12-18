@@ -1,7 +1,8 @@
 extends Node3D
-## Rigid mesh partitions follow two-bone legs and arms. Small fittings, face and
-## textiles are batched per joint using vertex colours. Negative Z faces forward.
+## Two-bone IK drives planted boots and the continuous weighted trousers.
+## Fittings, face and upper textiles use batched vertex colours. Negative Z is forward.
 const L := preload("res://neighbors/loom.gd")
+const TROUSER_CUT := preload("res://neighbors/street_trousers.gd")
 const SKINS := ["c79477","b98a72","c89c83"]
 const JACKETS := ["bf6049","426e68","ba924f"]
 const YOKES := ["8d4a44","385956","81643d"]
@@ -25,6 +26,7 @@ var plant_yaw:=[0.,0.]
 var anchored:=[false,false]
 var release:=[Vector3.ZERO,Vector3.ZERO]
 var raincoat:MeshInstance3D
+var trouser_rig: Skeleton3D
 var parasol:MeshInstance3D
 const PARASOL_GRIP:=Vector3(.177,1.163,-.195)
 const HAND_RIGHT:=Vector3(-.011,-.10,-.20)
@@ -137,21 +139,16 @@ func prepare(id:int)->void:
 		if id==0 and s<0:_basket(sleeve,wrist)
 		sleeve.build(arm,"SleeveAndHand")
 		var thigh:=Node3D.new();add_child(thigh);hips.append(thigh)
-		var thigh_shape=L.new()
-		thigh_shape.loft(Vector3.ZERO,[Vector4(-A-.016,.069,.071,0),Vector4(-A+.065,.071,.079,-.009),Vector4(-.13,.097,.101,.004),Vector4(.022,.091,.094,.012)],trousers,14,false,true)
-		thigh_shape.rod(Vector3(s*.083,-.13,-.056),Vector3(s*.066,-.278,-.039),.0045,trousers.lightened(.13))
-		thigh_shape.build(thigh,"Trousers")
 		var shin:=Node3D.new();add_child(shin);calves.append(shin)
-		var leg=L.new()
-		leg.loft(Vector3.ZERO,[Vector4(-B+.047,.060,.064,.006),Vector4(-B+.084,.066,.071,-.002),Vector4(-.135,.076,.083,.014),Vector4(.02,.068,.070,0)],trousers.lightened(.035),14,false,true)
-		leg.loft(Vector3.ZERO,[Vector4(-B+.048,.061,.065,.006),Vector4(-B+.064,.065,.069,.003)],trousers.darkened(.13),12)
-		leg.build(shin,"Cuff")
 		var foot:=Node3D.new();add_child(foot);feet.append(foot);foot.name="PlantedSoleL" if s<0 else "PlantedSoleR"
 		var boot=L.new()
 		boot.loft(Vector3.ZERO,[Vector4(.028,.065,.125,-.011),Vector4(.04,.068,.129,-.013),Vector4(.068,.064,.124,-.011),Vector4(.107,.060,.072,.012),Vector4(.158,.062,.066,.007)],Color("434442"),16,false,true)
 		boot.loft(Vector3.ZERO,[Vector4(.008,.069,.129,-.014),Vector4(.030,.071,.133,-.013)],Color("2d3434"),16)
 		boot.rod(Vector3(-.037,.085,-.075),Vector3(.037,.085,-.075),.005,Color("8c8a75"))
 		boot.build(foot,"LeatherBoot")
+	trouser_rig=TROUSER_CUT.new()
+	add_child(trouser_rig)
+	trouser_rig.cut(trousers)
 	if id==0:_umbrella()
 	pose(0,0,0,0,0)
 
@@ -344,6 +341,7 @@ func pose(dt:float, travel:float, pace:float, elapsed:float, stride:float)->void
 		if style_id==0:
 			var thigh:=knee-hip
 			raincoat.set_blend_shape_value(i,clampf((-.01-thigh.z*.46)/.13,0.,1.))
+	trouser_rig.fit(torso,hips,calves)
 	if parasol:
 		# Both grip and canopy travel with the hand. A small lagged tilt,
 		# measured at the hand, lets the canopy move without sliding off it.

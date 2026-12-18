@@ -24,6 +24,7 @@ run_gate() {
     district) grep -Eq 'DISTRICT TRAVERSAL PASS: .*3 east gate checks' "$tmp/$name.log" ;;
     opening_geometry) grep -Eq 'OPENING_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     cafe_geometry) grep -Fq 'CAFE_GEOMETRY []' "$tmp/$name.log" ;;
+    hardware_geometry) grep -Fq 'HARDWARE_GEOMETRY_RESULT failures=[]' "$tmp/$name.log" ;;
     scooter_geometry) grep -Eq 'SCOOTER_GEOMETRY checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     bank_structure) grep -Eq 'BANK_STRUCTURE checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     crossfall) grep -Eq 'WUGANG_CROSSFALL checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
@@ -44,6 +45,7 @@ run_gate() {
     market) grep -Eq 'MARKET_WALK checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     neighbors) grep -Eq 'NEIGHBORS_RESULT checks=[0-9]+ failures=\[\]' "$tmp/$name.log" ;;
     resident_weight) grep -Fq 'RESIDENT_WEIGHT_RESULT failures=[]' "$tmp/$name.log" ;;
+    street_cloth) grep -Fq 'STREET_CLOTH_RESULT failures=[]' "$tmp/$name.log" ;;
     *) grep -Eq 'WUGANG_QA .*"passed":true' "$tmp/$name.log" ;;
   esac
 }
@@ -61,6 +63,7 @@ run_gate preferences_reload --fixed-fps 60 --script res://tests/preferences.gd -
 run_gate market --fixed-fps 60 --script res://market/tests/walk.gd -- --wugang-smoke
 run_gate neighbors --fixed-fps 60 --script res://neighbors/tests/sidewalk_walk.gd -- --wugang-smoke
 run_gate resident_weight --fixed-fps 60 --script res://neighbors/tests/resident_weight.gd -- --wugang-smoke
+run_gate street_cloth --fixed-fps 60 --script res://neighbors/tests/street_cloth.gd -- --wugang-smoke
 run_gate sculpt --fixed-fps 60 --script res://player/tests/sculpt.gd -- --wugang-smoke
 run_gate transitions --fixed-fps 60 --script res://player/tests/transitions.gd -- --wugang-smoke
 run_gate crossfall --fixed-fps 60 --script res://player/tests/crossfall.gd -- --wugang-smoke
@@ -73,6 +76,7 @@ run_gate soundscape --fixed-fps 60 --script res://soundscape/tests/spatial.gd
 run_gate district --fixed-fps 60 --script res://district/tests/traversal.gd
 run_gate opening_geometry --fixed-fps 60 --script res://district/tests/opening_geometry.gd
 run_gate cafe_geometry --fixed-fps 60 --script res://district/tests/cafe_geometry.gd -- --wugang-smoke
+run_gate hardware_geometry --fixed-fps 60 --script res://district/tests/hardware_geometry.gd -- --wugang-smoke
 run_gate scooter_geometry --fixed-fps 60 --script res://district/tests/scooter_geometry.gd
 run_gate yard --fixed-fps 60 --script res://district/tests/return_walk.gd -- --wugang-smoke
 run_gate bank_structure --fixed-fps 60 --script res://workpier/tests/bank_structure.gd -- --wugang-smoke

@@ -72,6 +72,15 @@ func _run() -> void:
 	_check(absf(_hit_x(space,4.44,2.0)+8.87)<.045, "recessed tea visuals leave the upper building collider at the original facade")
 	_check(tea_materials.has("tea charcoal ceramics") and tea_materials.has("tea harvest celadon") and tea_materials.has("tea ink cedar display"), "tea room contains two pottery finishes and cedar rather than glass cards")
 	_check(absf(_hit_x(space,1.22,.2)+8.87)<.045, "opened tea display visuals do not let the player enter the window collider")
+	var paving_modes := {}
+	for n in district.get_children():
+		if not (n is MeshInstance3D or n is MultiMeshInstance3D):
+			continue
+		var surface := n.material_override as ShaderMaterial
+		if surface and surface.shader and surface.shader.resource_path=="res://district/laid_stone.gdshader":
+			if surface.get_shader_parameter("roof_heights") is Texture2D:
+				paving_modes[surface.get_shader_parameter("curb")]=true
+	_check(paving_modes.has(true) and paving_modes.has(false), "actual street uses separate curb and paving finishes with the live roof texture")
 	print("OPENING_GEOMETRY checks=",checks," failures=",failures)
 	quit(1 if not failures.is_empty() else 0)
 
