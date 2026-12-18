@@ -12,6 +12,7 @@ var veil: Control
 var primary: Button
 var options_button: Button
 var home: VBoxContainer
+var loading: VBoxContainer
 var options: VBoxContainer
 var volume: HSlider
 var sensitivity: HSlider
@@ -58,12 +59,31 @@ func _ready() -> void:
 	options_button.name = &"PreferencesButton"
 	options_button.pressed.connect(_open_preferences)
 	var exit_game := _button(stack, "離開遊戲", font)
+	exit_game.name = &"QuitButton"
 	exit_game.pressed.connect(func() -> void: quit_requested.emit())
 	_label(stack, "WASD  移動　Shift  跑步　E  互動　Esc  暫停", 14, COOL, font)
 	_label(stack, "手把：左搖桿  移動　右搖桿  視角　X  互動", 14, COOL, font)
 	_build_preferences()
+	loading = VBoxContainer.new()
+	loading.name = &"LoadingPanel"
+	loading.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	loading.offset_left = -192
+	loading.offset_right = 192
+	loading.offset_top = -60
+	loading.add_theme_constant_override("separation", 16)
+	veil.add_child(loading)
+	_label(loading, "霧　港", 45, WARM, font)
+	_label(loading, "正在準備港區…", 20, COOL, font)
+	loading.hide()
+
+func show_loading() -> void:
+	veil.show()
+	home.hide()
+	options.hide()
+	loading.show()
 
 func show_menu(is_resume: bool) -> void:
+	loading.hide()
 	veil.show()
 	home.show()
 	options.hide()
@@ -74,7 +94,7 @@ func hide_menu() -> void:
 	veil.hide()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not veil.visible or not event.is_action_pressed("pause_game"):
+	if not veil.visible or loading.visible or not event.is_action_pressed("pause_game"):
 		return
 	if options.visible:
 		get_viewport().set_input_as_handled()

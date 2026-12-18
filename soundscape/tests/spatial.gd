@@ -21,6 +21,14 @@ func _run() -> void:
 	await scene_changed
 	await _ticks(5)
 	world = current_scene
+	if not OS.get_cmdline_user_args().has("--wugang-smoke"):
+		_check(paused and get_first_node_in_group("harbor_voices") == null, "retail title stays silent without mounting a soundscape")
+		await _tap(KEY_ENTER)
+		for i in 120:
+			if not paused: break
+			await process_frame
+		_check(not paused, "actual title confirmation entered harbor")
+		await _ticks(4)
 	actor = get_first_node_in_group("player") as CharacterBody3D
 	module = get_first_node_in_group("harbor_voices")
 	if not actor or not module or module.get_child_count()!=5:
@@ -36,10 +44,6 @@ func _run() -> void:
 		capture.buffer_length=.5
 		AudioServer.add_bus_effect(bus_index,capture)
 		for voice in module.get_children(): voice.bus=&"HarborSourceInspection"
-	if not OS.get_cmdline_user_args().has("--wugang-smoke"):
-		_check(paused, "retail title stays silent")
-		await _tap(KEY_ENTER)
-		_check(not paused,"actual title confirmation entered harbor")
 	await _segment("spawn",50)
 	_check(active_cues.is_empty(),"no remote action at spawn")
 	var shop:=get_first_node_in_group("night_tea") as Node3D

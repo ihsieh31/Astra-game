@@ -62,6 +62,7 @@ run_gate() {
   esac
 }
 run_gate import --editor --import
+run_gate title_quit --fixed-fps 60 --script res://tests/harbor_walk.gd -- --check-title-quit
 run_gate menu --fixed-fps 60 --script res://tests/harbor_walk.gd -- --check-menu
 run_gate crossing_locked --fixed-fps 60 --script res://crossing/tests/roundtrip.gd -- --wugang-smoke --locked
 run_gate dispatch_empty --fixed-fps 60 --script res://workpier/tests/night_mail.gd -- --wugang-smoke --dispatch-empty
@@ -69,6 +70,7 @@ run_gate route --fixed-fps 60 --script res://tests/harbor_walk.gd -- --wugang-sm
 run_gate crossing_roundtrip --fixed-fps 60 --script res://crossing/tests/roundtrip.gd -- --wugang-smoke
 run_gate crossing_reload --fixed-fps 60 --script res://crossing/tests/roundtrip.gd -- --wugang-smoke --optic-reload
 run_gate saved --fixed-fps 60 --script res://tests/harbor_walk.gd -- --wugang-smoke --check-saved
+run_gate retail_saved --fixed-fps 60 --script res://tests/harbor_walk.gd -- --check-retail-saved
 run_gate controller --fixed-fps 60 --script res://tests/controller.gd
 run_gate preferences --fixed-fps 60 --script res://tests/preferences.gd
 run_gate preferences_reload --fixed-fps 60 --script res://tests/preferences.gd -- --load-comfort

@@ -25,18 +25,11 @@ func _run() -> void:
 		quit(2)
 		return
 	await scene_changed
-	actor = get_first_node_in_group("player")
-	weather = current_scene.get_node("Weather")
-	lens = root.get_camera_3d()
-	var sky: WorldEnvironment = weather.get_node("BlueHour")
 	var harbor := flags.has("--harbor-look") and method == "forward_plus"
-	var env := sky.environment
-	if not actor.is_ancestor_of(lens) or not paused or not root.gui_get_focus_owner() is Button:
-		printerr("Missing gameplay camera or start button")
+	if not paused or not root.gui_get_focus_owner() is Button:
+		printerr("Missing focused start button")
 		quit(1)
 		return
-	if sky.has_meta(&"wugang_harbor_look") != harbor or env.ssr_enabled != harbor or env.ssao_enabled != harbor or env.glow_enabled != harbor:
-		problems.append("unexpected profile")
 	results = {"adapter":RenderingServer.get_video_adapter_name(), "renderer":method, "harbor":harbor, "compare_only":compare_only, "frames":{}}
 	await _draw("title")
 	for down in [true,false]:
@@ -47,10 +40,24 @@ func _run() -> void:
 		Input.parse_input_event(key)
 		Input.flush_buffered_events()
 		await _advance(2)
+	for i in 120:
+		if not paused: break
+		await process_frame
 	if paused:
 		printerr("Enter did not start the game")
 		quit(1)
 		return
+	actor = get_first_node_in_group("player")
+	weather = current_scene.get_node_or_null("Weather")
+	lens = root.get_camera_3d()
+	if not actor or not weather or not actor.is_ancestor_of(lens):
+		printerr("Missing mounted gameplay camera or Weather")
+		quit(1)
+		return
+	var sky: WorldEnvironment = weather.get_node("BlueHour")
+	var env := sky.environment
+	if sky.has_meta(&"wugang_harbor_look") != harbor or env.ssr_enabled != harbor or env.ssao_enabled != harbor or env.glow_enabled != harbor:
+		problems.append("unexpected profile")
 	await _advance(24)
 	await _stop("spawn")
 	if await _axis(-4.05,true) and await _axis(16.4,false) and await _axis(-6.32,true):
@@ -94,7 +101,10 @@ func _draw(label: String) -> Image:
 		quit(2)
 		return null
 	frame_size = frame.get_size()
-	results.frames[label] = {"tick":physics_ticks,"p":str(actor.global_position),"camera":str(lens.global_transform),"fov":lens.fov,"shelter":_shelter(),"size":str(frame.get_size())}
+	if label == "title":
+		results.frames[label] = {"tick":physics_ticks,"title_only":get_nodes_in_group("player").is_empty(),"size":str(frame.get_size())}
+	else:
+		results.frames[label] = {"tick":physics_ticks,"p":str(actor.global_position),"camera":str(lens.global_transform),"fov":lens.fov,"shelter":_shelter(),"size":str(frame.get_size())}
 	print("LIGHTING_FRAME ",label," ",results.frames[label])
 	return frame
 

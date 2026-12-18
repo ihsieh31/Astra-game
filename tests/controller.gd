@@ -24,13 +24,17 @@ func _verify() -> void:
 	_button(JOY_BUTTON_DPAD_UP, false)
 	_check(root.gui_get_focus_owner() == focused, "D-pad moves menu focus up")
 	var shell: Node = current_scene
+	_check(get_nodes_in_group("player").is_empty(), "gamepad title is ready before player creation")
+	_button(JOY_BUTTON_A, true)
+	await _ticks(2)
+	_button(JOY_BUTTON_A, false)
+	for i in 120:
+		if not paused: break
+		await process_frame
 	var actor: CharacterBody3D = get_first_node_in_group("player")
 	if not is_instance_valid(actor):
 		quit(3)
 		return
-	_button(JOY_BUTTON_A, true)
-	await _ticks(2)
-	_button(JOY_BUTTON_A, false)
 	await _ticks(20)
 	_check(not paused and bool(shell.get("entered")), "south face button confirms title")
 	var origin := actor.global_position

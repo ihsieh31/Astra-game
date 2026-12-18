@@ -50,11 +50,19 @@ func _verify() -> void:
 	var values: Dictionary = STORE.read()
 	check(values.invert_y and values.fixed_fov and values.volume < .86, "save writes all committed options")
 	check(is_equal_approx(AudioServer.get_bus_volume_db(0), linear_to_db(values.volume)), "bus reflects saved volume")
-	var player := get_first_node_in_group("player") as CharacterBody3D
-	check(player.get("invert_y") and player.get("fixed_fov"), "settings reach actual player and camera")
+	check(get_nodes_in_group("player").is_empty(), "title saved preferences without creating a player")
 	await press(JOY_BUTTON_DPAD_UP)
 	await press(JOY_BUTTON_A)
+	for i in 120:
+		if not paused: break
+		await process_frame
 	check(not paused and bool(shell.get("entered")), "return from preferences can enter play")
+	var player := get_first_node_in_group("player") as CharacterBody3D
+	if not player:
+		check(false, "one physical player created after Enter")
+		finish("preferences")
+		return
+	check(player.get("invert_y") and player.get("fixed_fov"), "pending settings reach actual player and camera")
 	var before := float(player.get("orbit_pitch"))
 	var stick := InputEventJoypadMotion.new()
 	stick.axis = JOY_AXIS_RIGHT_Y

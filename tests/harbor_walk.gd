@@ -19,11 +19,28 @@ func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.has("--check-saved"): session = "saved"
 	elif args.has("--check-menu"): session = "menu"
+	elif args.has("--check-title-quit"): session = "title_quit"
+	elif args.has("--check-retail-saved"): session = "retail_saved"
 	var entry := str(ProjectSettings.get_setting("application/run/main_scene",""))
 	var err := change_scene_to_file(entry)
 	if not _test(err == OK, "loads configured main scene", entry): return _end()
 	await scene_changed
 	await _frames(5)
+	if session == "title_quit":
+		await _quit_from_title()
+		return _end()
+	if session == "menu":
+		await _menu()
+		return _end()
+	if session == "retail_saved":
+		if not _test(paused and get_nodes_in_group("player").is_empty(),
+			"saved retail launch still starts with title only",str(paused)): return _end()
+		_key(KEY_ENTER,true)
+		await process_frame
+		_key(KEY_ENTER,false)
+		for i in 120:
+			if not paused: break
+			await process_frame
 	var candidates := get_nodes_in_group("player")
 	if not _test(candidates.size() == 1 and candidates[0] is CharacterBody3D, "one physical player", str(candidates.size())): return _end()
 	actor = candidates[0] as CharacterBody3D
@@ -31,11 +48,8 @@ func _run() -> void:
 		if child.has_signal("station_recorded") and child.has_signal("voyage_complete"):
 			story = child
 	if not _test(story != null, "story mounted below real game scene", String(current_scene.name)): return _end()
-	if session == "menu":
-		await _menu()
-		return _end()
-	if not _test(not paused, "smoke launch enters the running scene", str(paused)): return _end()
-	if session == "saved":
+	if not _test(not paused, "launch enters the running scene", str(paused)): return _end()
+	if session == "saved" or session == "retail_saved":
 		_test(int(story.get("stage")) == 4, "new process restores completed route", str(story.get("stage")))
 		return _end()
 	if not _test(int(story.get("stage")) == 0, "fresh profile starts at first station", str(story.get("stage"))): return _end()
@@ -212,14 +226,28 @@ func _hud_layers_are(expected: bool) -> bool:
 
 func _menu() -> void:
 	if not _test(paused, "retail launch opens title", str(paused)): return
-	if not _test(_hud_layers_are(false), "gameplay overlays never bleed into title", str(paused)): return
+	if not _test(get_nodes_in_group("player").is_empty() and get_nodes_in_group(&"wugang_play_hud").is_empty()
+			and current_scene.get_child_count() == 1, "only title exists before choosing Enter", str(current_scene.get_child_count())): return
 	var first := root.gui_get_focus_owner()
 	if not _test(first is Button, "title focuses start button", str(first)): return
 	_key(KEY_ENTER,true)
 	await _frames(2)
 	_key(KEY_ENTER,false)
-	await _frames(10)
+	var panel: Control = current_scene.get("title").find_child("LoadingPanel",true,false)
+	if not _test(paused and panel.is_visible_in_tree(), "Enter exposes a real loading view", str(panel.visible)): return
+	# Repeat input while loading must not restart or duplicate the world.
+	_key(KEY_ENTER,true)
+	await process_frame
+	_key(KEY_ENTER,false)
+	for i in 120:
+		if not paused: break
+		await process_frame
 	if not _test(not paused, "Enter on focused button starts game", str(paused)): return
+	var actors := get_nodes_in_group("player")
+	if not _test(actors.size()==1 and actors[0] is CharacterBody3D and current_scene.get_child_count()==13,
+		"complete world mounts once after Enter",str(current_scene.get_child_count())): return
+	if not _test(not panel.is_visible_in_tree() and not root.disable_3d,
+		"transition restores rendered gameplay",str(root.disable_3d)): return
 	if not _test(_hud_layers_are(true), "HUD returns on entering harbor", str(paused)): return
 	_key(KEY_ESCAPE,true)
 	await _frames(2)
@@ -233,6 +261,29 @@ func _menu() -> void:
 	await _frames(4)
 	_test(not paused, "Escape resumes from pause", str(paused))
 	_test(_hud_layers_are(true), "gameplay overlays return on resume", str(paused))
+
+func _quit_from_title() -> void:
+	var menu: Node = current_scene.get("title")
+	var button: Control = menu.find_child("QuitButton",true,false)
+	if not _test(paused and current_scene.get_child_count()==1,
+		"cold title can leave before mounting any module",str(current_scene.get_child_count())): return
+	menu.quit_requested.connect(func():
+		_test(current_scene.get_child_count()==1 and get_nodes_in_group("player").is_empty(),
+			"real quit button exits without loading the world",str(current_scene.get_child_count()))
+		print("WUGANG_QA ",JSON.stringify({"session":session,"checks":count,
+			"passed":failures.is_empty(),"failures":failures}))
+		quit(0 if failures.is_empty() else 1))
+	for i in 2:
+		_key(KEY_DOWN,true)
+		await _frames(1)
+		_key(KEY_DOWN,false)
+		await _frames(1)
+	if not _test(root.gui_get_focus_owner()==button,"keyboard reaches quit from focused title",str(button)): return
+	_key(KEY_ENTER,true)
+	await _frames(1)
+	_key(KEY_ENTER,false)
+	await _frames(4)
+	_test(false,"quit must exit on its actual signal","application still running")
 
 func _frames(n: int) -> void:
 	for _i in n: await physics_frame
