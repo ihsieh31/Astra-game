@@ -15,6 +15,7 @@ const STATIC_OCCLUSION = preload("res://district/static_occlusion.gd")
 const TEA_UPPER = preload("res://district/tea_upper.gd")
 const TEA_DISPLAY = preload("res://district/tea_display.gd")
 
+const FOUR_WINDS := preload("res://district/harbor_four_winds.gd")
 const MUSIC_SHOP := preload("res://district/harbor_music_shop.gd")
 const SHOP_NAMES := ["海棚食堂", "三更茶室", "港口修理", "晨潮冰室", "青浪雜貨", "南灣樂局", "漁燈咖啡", "順風五金", "泊舟文具", "霧港旅社", "白帆製冰", "四方麵館"]
 const SHOP_EN := ["SEABOARD DINER", "NIGHT TEA", "HARBOR REPAIR", "TIDE ICE", "GREEN WAVE", "SOUTH BAY SOUND", "FISHERMAN'S LAMP", "TAILWIND TOOLS", "PIER STATIONERY", "WUGANG INN", "WHITE SAIL ICE", "FOUR WINDS"]
@@ -299,6 +300,8 @@ func _shop(side: float,z: float,index: int) -> void:
 	var entry_z := z - clear_width*.5 + (float(entry_bay)+.5)*clear_width*.25
 	if index == 5:
 		MUSIC_SHOP.replace(self,face,side,z,width,depth,height,clear_width,shell)
+	elif index == 11:
+		FOUR_WINDS.replace(self,face,side,z,width,depth,height,clear_width,shell)
 	elif entry_bay < 0:
 		_box(Vector3(face+side*depth*.5,height*.5,z),Vector3(depth,height,width),shell,true)
 	elif index == 6:
@@ -318,6 +321,11 @@ func _shop(side: float,z: float,index: int) -> void:
 				# The new display is authored, but consume the exact old samples.
 				if (k+index)%4!=0:
 					for unused in 12: _rng.randf()
+				continue
+			if index == 11:
+				# Two populated placeholder shelves per live bay used four samples each.
+				if (k+index)%4!=0:
+					for unused in 8: _rng.randf()
 				continue
 			var shutter := (index in [1,4,7,10] and k == ((index+1)%4))
 			var surface := glass_live if (k+index)%4!=0 else glass_dark

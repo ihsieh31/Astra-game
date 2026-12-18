@@ -26,7 +26,8 @@ func _run() -> void:
 			if c.shape is BoxShape3D and c.transform.is_equal_approx(w.transform) and c.shape.size.is_equal_approx(w.occluder.size+Vector3.ONE*.25):
 				matches += 1
 		if matches!=1: errors.append("proxy does not fit its inset authoring volume: "+str(w.position))
-	_check_record_store(district, walls)
+	_check_glazed_shop(district,walls,"SouthBaySound","SeatedShopfrontGlazing",.901)
+	_check_glazed_shop(district,walls,"FourWindsPrep","SeatedFrontGlass",.961)
 	var scratch := Node3D.new()
 	district.add_child(scratch)
 	var mat := StandardMaterial3D.new()
@@ -42,23 +43,23 @@ func _run() -> void:
 	quit(0 if errors.is_empty() else 1)
 
 
-## The old full music-shop collision core would pass the authoring-volume
-## match above but falsely hide the turntable and glass. Exercise actual bay
+## An old full collision core would pass the authoring-volume
+## match above but falsely hide the stocked window. Exercise actual bay
 ## sight lines, with that former collider as a negative control.
-func _check_record_store(district: Node3D, walls: Array[Node]) -> void:
-	var store := district.get_node_or_null("SouthBaySound") as Node3D
+func _check_glazed_shop(district:Node3D,walls:Array[Node],node_name:String,glass_name:String,recess:float)->void:
+	var store:=district.get_node_or_null(node_name) as Node3D
 	if store == null:
-		errors.append("a glazed record shop must exist to check its wall-core exemption")
+		errors.append("glazed shop missing from the wall-core test: "+node_name)
 		return
-	var glass := store.get_node_or_null("SeatedShopfrontGlazing") as MeshInstance3D
+	var glass := store.get_node_or_null(glass_name) as MeshInstance3D
 	if glass == null or glass.mesh == null:
-		errors.append("missing installed record shop glazing")
+		errors.append("missing installed glazing: "+node_name)
 		return
 	var bounds := glass.mesh.get_aabb()
 	var rays: Array[Array] = []
 	for i in 4:
 		var z := bounds.position.z + bounds.size.z*(float(i)+.5)/4.
-		rays.append([glass.to_global(Vector3(.21,1.70,z)), glass.to_global(Vector3(-.901,1.70,z))])
+		rays.append([glass.to_global(Vector3(.21,1.70,z)), glass.to_global(Vector3(-recess,1.70,z))])
 	var old_case_exercised := false
 	for c: CollisionShape3D in district.get_node("StreetCollision").get_children():
 		if not c.shape is BoxShape3D or not is_equal_approx(c.position.z,store.position.z):
@@ -67,10 +68,10 @@ func _check_record_store(district: Node3D, walls: Array[Node]) -> void:
 			continue
 		old_case_exercised = old_case_exercised or _crosses_window(c.global_transform,c.shape.size-Vector3.ONE*.25,rays)
 	if not old_case_exercised:
-		errors.append("record shop sightlines would not catch the old full-building core")
+		errors.append("sightlines would not catch the old full-building core: "+node_name)
 	for w: OccluderInstance3D in walls:
 		if w.occluder is BoxOccluder3D and _crosses_window(w.global_transform,w.occluder.size,rays):
-			errors.append("wall core intrudes into a glazed record shop sightline: "+str(w.position))
+			errors.append("wall core intrudes into a glazed shop sightline: "+node_name+" at "+str(w.position))
 
 func _crosses_window(xform: Transform3D, extent: Vector3, rays: Array[Array]) -> bool:
 	var inv := xform.affine_inverse()
