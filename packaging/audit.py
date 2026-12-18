@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Audit Linux/macOS/Windows release archives. Optionally execute the packaged Linux binary itself."""
-import argparse, hashlib, json, os, pathlib, plistlib, struct, subprocess, tempfile, zipfile
+import argparse, hashlib, json, os, pathlib, plistlib, re, struct, subprocess, tempfile, zipfile
 P=pathlib.Path
 FORBIDDEN={"tests","source","snapshots","artifacts","exports","__pycache__",".git",".codex",".aws","packaging"}
 NOTICES={"Notices/Godot-LICENSE.txt","Notices/Godot-COPYRIGHT.txt","Notices/artwork/Noto-CJK-LICENSE.txt",
@@ -14,13 +14,26 @@ def safe(name):
     path=pathlib.PurePosixPath(name)
     return name and not path.is_absolute() and "\\" not in name and all(
         i not in FORBIDDEN and i not in {".","..",""} for i in name.split("/")) and not name.startswith("~")
+def verify_shader_includes(shaders):
+    """Every shader include in the exported pack must be loadable from that pack."""
+    for name, code in shaders.items():
+        code = re.sub(rb"/\*.*?\*/", b"", code, flags=re.S)
+        for raw in re.findall(rb'(?m)^[ \t]*#[ \t]*include[ \t]+"([^"\r\n]+)"', code):
+            target = raw.decode("utf-8")
+            if target.startswith("res://"):
+                target = target.removeprefix("res://")
+            else:
+                target = str(pathlib.PurePosixPath(name).parent / target)
+            check(safe(target) and target.endswith(".gdshaderinc") and target in shaders,
+                  f"missing or unsafe shader include: {name} -> {target}")
+
 def pck(data):
     check(data[:4]==b"GDPC","not a Godot pack")
     v,major,minor,_,flags,base,index=struct.unpack_from("<5IQQ",data,4)
     check(v in (3,4) and (major,minor)==(4,8) and flags in (0,2),"unexpected PCK version or flags")
     check(base<=index<len(data),"bad PCK file base/table")
     n,=struct.unpack_from("<I",data,index); pos=index+4
-    names={}; check(0<n<=50000,"bad entry count")
+    names={}; shaders={}; check(0<n<=50000,"bad entry count")
     for _ in range(n):
         length,=struct.unpack_from("<I",data,pos); pos+=4
         check(0<length<4096 and pos+length+36<=len(data),"invalid directory entry")
@@ -33,6 +46,8 @@ def pck(data):
         entry=data[base+start:base+start+size]
         if md5!=bytes(16): check(hashlib.md5(entry,usedforsecurity=False).digest()==md5,"PCK digest mismatch: "+name)
         names[name]=hashlib.sha256(entry).hexdigest()
+        if name.endswith((".gdshader", ".gdshaderinc")): shaders[name]=entry
+    verify_shader_includes(shaders)
     for scene in SCENES:
         check(any(i in names for i in (scene+".tscn",scene+".tscn.remap")), "missing required scene "+scene)
     check("project.binary" in names and any("courier_head.glb" in i for i in names),"missing project or character")
@@ -137,9 +152,10 @@ def linux_smoke(folder, graphical):
             p=subprocess.run([exe,*driver,"--verbose","--audio-driver","Dummy","--fixed-fps","30","--quit-after","24",*user],
                              cwd=base,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=220)
             text=p.stdout.decode(errors="replace")
-            check(p.returncode==0 and "Godot Engine v4.8.stable" in text and not any(
-                s in text for s in ("SCRIPT ERROR:","ERROR:","Failed loading resource","Cannot open file")),
-                name+" failed: "+text[-5000:])
+            markers=("SCRIPT ERROR:","ERROR:","Failed loading resource","Cannot open file")
+            faults="\n".join(line for line in text.splitlines() if any(marker in line for marker in markers))
+            check(p.returncode==0 and "Godot Engine v4.8.stable" in text and not faults,
+                  f"{name} failed (exit {p.returncode}): {faults[:4000]}\n"+text[-4800:])
             if graphical and name=="OpenGL harbor": check("OpenGL" in text,"GL initialization not observed")
             print(name+": PASS")
 

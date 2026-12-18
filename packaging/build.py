@@ -14,7 +14,7 @@ ROOT = P(__file__).resolve().parents[1]
 EDITOR = "4.8.stable.official.6b1d9928d"
 TPZ = "1a9f118018565249d83751c9278940b08c1c00bf5c02951a55741a122cefed497fe7178832ec3818b3887f7adab03b0e4f07b0526080325292d2a08679f7e307"
 MODULES = {"artwork","crossing","district","foley","life","landmark","market","neighbors","player","renderlab","shell","story","weather","soundscape","workpier"}
-GAME_TYPES = {".gd",".gdshader",".tscn",".tres",".res",".glb",".png",".svg",".webp",".ogg",".wav",".otf",".ttf",".import",".uid"}
+GAME_TYPES = {".gd",".gdshader",".gdshaderinc",".tscn",".tres",".res",".glb",".png",".svg",".webp",".ogg",".wav",".otf",".ttf",".import",".uid"}
 EXCLUDE = {"tests","source","snapshots","artifacts","exports","packaging"}
 FONT_NOTICES = {"OFL.txt","Noto-CJK-LICENSE.txt","HarborSignsTC-LICENSE.txt"}
 
